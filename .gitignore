@@ -1,0 +1,8 @@
+node_modules/
+.cloudflare/
+.wrangler/
+dist/
+.env*
+!.env.development
+!.env.test
+.dev.vars*
