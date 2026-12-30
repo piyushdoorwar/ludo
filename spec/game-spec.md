@@ -1,6 +1,6 @@
 # Ludo: game spec
 
-Status: draft, 30 December 2026. Nothing is built yet.
+Status: agreed and being built, 30 December 2026.
 
 This file is the source of truth. A change in behaviour starts here, then goes into code.
 
@@ -65,7 +65,8 @@ Both use the same rules code. A bot can also fill an empty seat in a room.
 
 ### 4.3 Capturing and safety
 
-- **CAP-01** Ending a move on a single opponent token sends it back to its yard. Passing over does not.
+- **CAP-01** Ending a move on an opponent's only token on that square sends it back to its yard.
+  Passing over does not.
 - **CAP-02** Nothing is captured on the eight safe squares: the four start squares and the four
   star squares, each 8 steps after a start square. Any number of tokens can share them.
 - **CAP-03** Two or more tokens of one colour on a square protect each other: an opponent can land
@@ -135,7 +136,8 @@ Only rooms need it. Playing with bots never does.
 - **ROOM-01** A signed-in player creates a room with one tap and becomes host.
 - **ROOM-02** A room has a six-character code without lookalikes (no 0/O or 1/I/L) and a link.
 - **ROOM-03** Invite opens the share sheet. Copy link is always there too. Typing the code works.
-- **ROOM-04** The host picks 2 to 4 seats and may fill empty ones with bots. Each player picks a free colour.
+- **ROOM-04** A room has four seats. The host may fill empty ones with bots, or remove a player in
+  the lobby. Each player picks a free colour. With two players, the second sits opposite the host.
 - **ROOM-05** The host starts when at least two seats are taken. Someone arriving later, or a fifth
   person, is told the game has started or the room is full. No spectators.
 - **ROOM-06** If the host is gone for a minute, another player becomes host.
@@ -156,7 +158,7 @@ Only rooms need it. Playing with bots never does.
 ### 7.4 Limits
 
 - **PUB-01** Limits stop abuse: new rooms and wrong codes per hour for each account, and messages per connection.
-- **PUB-02** No chat. A few fixed reactions (default).
+- **PUB-02** No chat. No reactions in the first version (default).
 - **PUB-03** A privacy page and short terms, readable without signing in, as Google asks. They say
   what is stored. Logs never hold names or room codes.
 
@@ -174,30 +176,30 @@ Only rooms need it. Playing with bots never does.
 ## 9. Look and feel
 
 - **UI-01** Phone first, from 320 by 568. The whole board and the die are in view without scrolling.
-  The board takes the
-  full width of a phone, edge to edge. Names sit in the yards, not in a bar above the board. On a
-  wide screen the board is left and the rest beside it.
+  The board takes the full width of a phone, edge to edge. Names sit in the yards, not in a bar
+  above the board. On a wide screen the board is left and the rest beside it.
 - **UI-02** The die and Roll sit at the bottom, in thumb reach. It is always clear whose turn it is, without drawing
   over the track.
   The game screen holds only the board, the die, one line of text and a settings button. Sound,
   rules, leaving and the rest are under Settings.
-- **UI-03** After a roll, tokens that can move are marked. Tap one to move it. Touch targets are at
-  least 44 px, and stacked tokens can still be chosen.
+- **UI-03** After a roll, tokens that can move are marked. Tap one to move it. A tap picks the nearest
+  token that can move, because a square on a small phone is only about 21 px.
 - **UI-04** Tokens step square by square. A captured token travels back to its yard.
 - **UI-05** Each colour also has its own shape, so nothing depends on colour alone.
 - **UI-06** Flat colours, one typeface, few sizes. No gradients, glows, emoji headings or boxes
   inside boxes (as Decrypto 10.5). Emoji only as players' reactions.
-- **UI-07** Theme: red, green, yellow and blue. Channapatna wood is the favourite look in
-  [mockups/board.html](../mockups/board.html). Kingdoms and Truck art are liked too, with less
-  decoration. The cloth pachisi board was set aside.
-- **UI-08** Sounds are made in the browser, with a remembered off switch.
+- **UI-07** Three board looks, chosen in Settings and remembered on the device: Channapatna wood
+  (the default), Kingdoms and Truck art. All use red, green, yellow and blue. They differ only in
+  drawing and sound. The approved drawings are in [mockups/board.html](../mockups/board.html).
+- **UI-08** Each look has its own sounds, made in the browser, with a remembered off switch.
 - **UI-09** With reduced motion nothing slides or spins.
 - **UI-10** Screen readers hear the roll, the move and whose turn it is.
 - **UI-11** Plain words and short sentences.
 - **UI-12** The screen stays awake during a game, where the browser allows it.
+- **UI-13** Your own colour sits at the bottom left, so your yard is near your thumb.
 
-Mockups of Home, Bot setup, Lobby, Board and Result are in
-[mockups/index.html](../mockups/index.html). They are approved before the screens are built.
+[mockups/index.html](../mockups/index.html) shows the order of the other screens. Its cloth look
+was set aside.
 
 ## 10. How it is built
 
@@ -253,6 +255,4 @@ Worked cases to test first:
 | # | Question | Assumed for now |
 |---|---|---|
 | Q3 | Should two to four people be able to share one phone? | Not in the first version |
-| Q4 | Ship wood only, or all three looks as a setting? | Not decided |
 | Q5 | Is there a date it must be ready by? | No |
-| Q6 | On a 360 px phone a square is about 21 px, under the 44 px touch target of UI-03. How should taps work? | Not decided |
