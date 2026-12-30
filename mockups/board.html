@@ -98,7 +98,11 @@ const triangles = C => NAMES.map((n, i) => {
   const [a, b] = [[c[3], c[0]], [c[0], c[1]], [c[1], c[2]], [c[2], c[3]]][i];
   return poly([a.join(), '7.5,7.5', b.join()], C[n]);
 }).join('');
-const yardName = (n, colour, dy = -1.95) => text(YARD[n][0], YARD[n][1] + dy, WHO[n], colour);
+/* Whose turn: their name sits on a light plate, inside their own yard, never over the track. */
+const yardName = (n, colour, dy = -1.95) => {
+  const [x, y] = YARD[n], on = NAMES[who] === n;
+  return (on ? el('rect', { x: x - 1.25, y: y + dy - .6, width: 2.5, height: .82, rx: .41, fill: '#fffdf5' }) : '') + text(x, y + dy, WHO[n], on ? '#1d140f' : colour);
+};
 
 /* A standing pawn. The shape on its head names the colour. */
 const pawn = (body, dark, light, mk) => (n, x, y) =>
@@ -114,9 +118,7 @@ const LOOKS = {
     label: 'Kingdoms', bg: '#14352c', fg: '#fdf3d8',
     C: { red: '#d8432f', green: '#2f9e54', yellow: '#f2b81e', blue: '#2e6fd0' },
     ground() {
-      let s = square(7.5, 7.5, 15, '#8fbf5a');
-      for (let i = 0; i < 70; i++) { const x = (i * 7.31) % 15, y = (i * 4.77 + i * i * .13) % 15; s += path(`M${x} ${y}l.08 -.16l.08 .16`, '#6f9f42', .05); }
-      return s;
+      return square(7.5, 7.5, 15, '#8fbf5a');
     },
     road(x, y, i) { return circle(x, y, .55, '#b89466') + square(x, y, .86, i % 2 ? '#ecd9ab' : '#e3cc98', { rx: .28 }); },
     lane(n, x, y) { return square(x, y, .9, this.C[n], { rx: .16, stroke: '#fdf3d8', 'stroke-width': .07 }); },
@@ -125,9 +127,7 @@ const LOOKS = {
     },
     gate(n, x, y) { return square(x, y, .92, this.C[n], { rx: .2 }) + path(`M${x - .14} ${y + .3}V${y - .32}`, '#fff', .08) + poly([`${x - .1},${y - .32}`, `${x + .34},${y - .18}`, `${x - .1},${y - .02}`], '#fff'); },
     yard(n, [x, y]) { // a walled fort
-      let s = square(x, y, 5.5, this.C[n], { rx: .5 });
-      for (let k = -2; k <= 2; k++) for (const [a, b] of [[k * 1.05, -2.78], [k * 1.05, 2.78], [-2.78, k * 1.05], [2.78, k * 1.05]]) s += square(x + a, y + b, .46, this.C[n]);
-      for (const [a, b] of [[-2.6, -2.6], [2.6, -2.6], [-2.6, 2.6], [2.6, 2.6]]) s += circle(x + a, y + b, .48, this.C[n], { stroke: '#fdf3d8', 'stroke-width': .1 });
+      let s = square(x, y, 5.7, this.C[n], { rx: .6 });
       s += square(x, y + .35, 4, '#e9d6a6', { rx: .35 });
       for (const [a, b] of SOCKETS) s += circle(x + a, y + b, .7, '#c9ac74') + circle(x + a, y + b, .5, '#b5965c');
       return s + yardName(n, n === 'yellow' ? '#3a2a00' : '#fff');
@@ -144,12 +144,10 @@ const LOOKS = {
     label: 'Truck art', bg: '#062f33', fg: '#fff4d6',
     C: { red: '#e8313a', green: '#009b5a', yellow: '#ffbf00', blue: '#1458d6' },
     ground() {
-      let s = square(7.5, 7.5, 15, '#0a4a50');
-      for (let k = 0; k < 30; k++) for (const [x, y] of [[k / 2 + .25, 0], [k / 2 + .25, 15]]) s += circle(x, y, .2, k % 2 ? '#ffbf00' : '#e8313a') + circle(y, x, .2, k % 2 ? '#ffbf00' : '#e8313a');
-      return s;
+      return square(7.5, 7.5, 15, '#0a4a50');
     },
-    road(x, y, i) { return square(x, y, .96, '#111') + square(x, y, .82, i % 2 ? '#fff4d6' : '#ffdcae', { rx: .08 }) + circle(x, y, .07, i % 3 ? '#009b5a' : '#e8313a'); },
-    lane(n, x, y) { return square(x, y, .96, '#111') + square(x, y, .82, this.C[n]) + star(x, y, 8, .32, .16, '#fff4d6') + circle(x, y, .09, this.C[n]); },
+    road(x, y, i) { return square(x, y, .96, '#111') + square(x, y, .82, i % 2 ? '#fff4d6' : '#ffdcae', { rx: .08 }); },
+    lane(n, x, y) { return square(x, y, .96, '#111') + square(x, y, .82, this.C[n], { rx: .08 }); },
     safe(x, y) { // a lotus
       let s = '';
       for (const a of [-60, -30, 0, 30, 60]) s += el('ellipse', { cx: x, cy: y - .08, rx: .11, ry: .32, fill: a % 60 ? '#ff7bac' : '#e2457f', stroke: '#111', 'stroke-width': .03, transform: `rotate(${a} ${x} ${y + .22})` });
@@ -157,11 +155,9 @@ const LOOKS = {
     },
     gate(n, x, y) { return square(x, y, .96, '#111') + square(x, y, .82, this.C[n]) + star(x, y, 12, .38, .26, '#fff4d6') + mark(n, x, y, .13, this.C[n]); },
     yard(n, [x, y]) { // a painted tailgate panel
-      let s = square(x, y, 5.9, '#111') + square(x, y, 5.65, this.C[n]) + square(x, y, 5.15, 'none', { stroke: '#fff4d6', 'stroke-width': .12 }) + square(x, y, 4.8, 'none', { stroke: '#111', 'stroke-width': .09, 'stroke-dasharray': '.12 .2' });
-      for (const [a, b] of [[-2.25, -2.25], [2.25, -2.25], [-2.25, 2.25], [2.25, 2.25]]) s += star(x + a, y + b, 8, .42, .2, '#fff4d6') + circle(x + a, y + b, .13, '#ff7bac');
-      for (const [a, b] of SOCKETS) s += star(x + a, y + b, 14, .92, .74, '#ffbf00', { stroke: '#111', 'stroke-width': .05 }) + circle(x + a, y + b, .68, '#fff4d6', { stroke: '#009b5a', 'stroke-width': .12 });
-      s += el('rect', { x: x - 1.35, y: y - 2.45, width: 2.7, height: .85, rx: .2, fill: '#111' });
-      return s + yardName(n, '#fff4d6', -1.82);
+      let s = square(x, y, 5.9, '#111') + square(x, y, 5.65, this.C[n]) + square(x, y, 5.05, 'none', { stroke: '#fff4d6', 'stroke-width': .1 });
+      for (const [a, b] of SOCKETS) s += circle(x + a, y + b, .74, '#fff4d6', { stroke: '#111', 'stroke-width': .08 });
+      return s + yardName(n, n === 'yellow' ? '#111' : '#fff4d6', -1.65);
     },
     centre() {
       let s = square(7.5, 7.5, 3, '#111') + triangles(this.C) + star(7.5, 7.5, 16, .95, .62, '#fff4d6', { stroke: '#111', 'stroke-width': .05 });
@@ -254,10 +250,6 @@ function draw() {
     s += arrow(before, COLUMN[n][0], L === LOOKS.kingdoms ? '#5a3a18' : C[n]);
   }
   s += L.centre();
-  /* whose turn: their yard is ringed */
-  const [yx, yy] = YARD[NAMES[who]];
-  s += square(yx, yy, 5.72, 'none', { stroke: '#fff', 'stroke-width': .22, rx: L === LOOKS.wood ? 2.86 : .5 });
-
   const all = NAMES.flatMap(n => T[n].map((p, i) => ({ n, i, p, at: spot(n, p, i) })));
   const seen = {}, can = phase === 'move' && NAMES[who] === 'red' ? movable('red') : [];
   all.sort((a, b) => a.at[1] - b.at[1]);

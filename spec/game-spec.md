@@ -177,7 +177,8 @@ Only rooms need it. Playing with bots never does.
   The board takes the
   full width of a phone, edge to edge. Names sit in the yards, not in a bar above the board. On a
   wide screen the board is left and the rest beside it.
-- **UI-02** The die and Roll sit at the bottom, in thumb reach. It is always clear whose turn it is.
+- **UI-02** The die and Roll sit at the bottom, in thumb reach. It is always clear whose turn it is, without drawing
+  over the track.
   The game screen holds only the board, the die, one line of text and a settings button. Sound,
   rules, leaving and the rest are under Settings.
 - **UI-03** After a roll, tokens that can move are marked. Tap one to move it. Touch targets are at
@@ -186,8 +187,9 @@ Only rooms need it. Playing with bots never does.
 - **UI-05** Each colour also has its own shape, so nothing depends on colour alone.
 - **UI-06** Flat colours, one typeface, few sizes. No gradients, glows, emoji headings or boxes
   inside boxes (as Decrypto 10.5). Emoji only as players' reactions.
-- **UI-07** Theme: red, green, yellow and blue. The board's look is being chosen from the
-  directions in [mockups/board.html](../mockups/board.html). The cloth pachisi board was set aside.
+- **UI-07** Theme: red, green, yellow and blue. Channapatna wood is the favourite look in
+  [mockups/board.html](../mockups/board.html). Kingdoms and Truck art are liked too, with less
+  decoration. The cloth pachisi board was set aside.
 - **UI-08** Sounds are made in the browser, with a remembered off switch.
 - **UI-09** With reduced motion nothing slides or spins.
 - **UI-10** Screen readers hear the roll, the move and whose turn it is.
@@ -251,6 +253,6 @@ Worked cases to test first:
 | # | Question | Assumed for now |
 |---|---|---|
 | Q3 | Should two to four people be able to share one phone? | Not in the first version |
-| Q4 | Which board direction: Kingdoms, Truck art or Channapatna wood? | Not decided |
+| Q4 | Ship wood only, or all three looks as a setting? | Not decided |
 | Q5 | Is there a date it must be ready by? | No |
 | Q6 | On a 360 px phone a square is about 21 px, under the 44 px touch target of UI-03. How should taps work? | Not decided |
