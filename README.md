@@ -26,8 +26,9 @@ It needs:
 
 - the repository secret `CLOUDFLARE_API_TOKEN`
 - the Worker secret `SESSION_KEY` (32 or more random characters), set once in Cloudflare
-- for rooms, a Google web client ID in `GOOGLE_CLIENT_ID` in `cloudflare.config.ts` (spec section 11).
-  While it is empty, rooms say they are not open yet and the bot game works.
+
+Rooms sign in with Google through the web client ID in `cloudflare.config.ts`, shared with Decrypto
+(spec TECH-09).
 
 ## How it fits together
 

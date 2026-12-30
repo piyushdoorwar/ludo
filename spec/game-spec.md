@@ -219,11 +219,12 @@ Same shape as Decrypto.
 - **TECH-07** Address: `ludo.piyushdoorwar.com` (default).
 - **TECH-08** Sign-in works as in Decrypto (its TECH-10, 11 and 16): the Worker checks Google's ID
   token and sets its own signed, HTTP-only cookie. Other players never see the Google account ID.
+- **TECH-09** Ludo shares Decrypto's Google project and web client ID, and has its own session key.
+  Google's consent screen therefore shows that project's name and links. A test sign-in exists for
+  local testing only, never in the live version.
 - **TECH-10** A prototype for trying the game is published to GitHub Pages at
   `piyushdoorwar.com/ludo/` from every passing `main`. Pages only serves files, so it has the bot
   game and no rooms, which say they are not open yet. Built with `vite build --mode pages`.
-- **TECH-09** Ludo has its own Google project, client ID and session key. A test sign-in exists for
-  local testing only, never in the live version.
 
 Not in the first version: chat, voice, spectators, teams of two, player profiles, statistics, and sharing
 one phone between people.
@@ -237,10 +238,8 @@ one phone between people.
 5. Sign-in and rooms.
 6. Sound, motion, install, a game on real phones.
 
-Needed from the owner before step 5: a Google project named Ludo with a web client ID. Origins:
-`https://ludo.piyushdoorwar.com`, `http://localhost`, `http://localhost:8787`. Redirects:
-`https://ludo.piyushdoorwar.com/auth/google`, `http://localhost:8787/auth/google`. To open it to
-everyone, publish the consent screen once the privacy page is live.
+For step 5, Decrypto's web client has the origin `https://ludo.piyushdoorwar.com` and the redirect
+`https://ludo.piyushdoorwar.com/auth/google`, beside the `localhost` ones it already had.
 
 Worked cases to test first:
 
