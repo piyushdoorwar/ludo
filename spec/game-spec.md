@@ -113,10 +113,25 @@ What is saved is the facts, never the picture.
 
 ## 7. With friends
 
-### 7.1 Joining
+### 7.1 Signing in
 
-- **ROOM-01** Players type a name and play. No Google sign-in (default, see Q1). A signed cookie
-  keeps the same seat on that browser.
+Only rooms need it. Playing with bots never does.
+
+- **AUTH-01** Everyone in a room signs in with Google, including people who join from a link.
+- **AUTH-02** We ask only for the basic profile, and keep only an ID made from the account ID and
+  the first name. No email address and no photo.
+- **AUTH-03** Someone who opens an invite link while signed out returns to that room after signing
+  in, without typing the code.
+- **AUTH-04** Google refuses sign-in inside some apps' built-in browsers. We then show "Open in your
+  browser" with a copy link button.
+- **AUTH-05** Players can change their display name before joining, up to 20 characters.
+- **AUTH-06** Sign-in lasts 7 days on that browser (default). There is a sign out option.
+- **AUTH-07** One Google account holds one seat. Opening the room on a second device moves the seat
+  there.
+
+### 7.2 Joining
+
+- **ROOM-01** A signed-in player creates a room with one tap and becomes host.
 - **ROOM-02** A room has a six-character code without lookalikes (no 0/O or 1/I/L) and a link.
 - **ROOM-03** Invite opens the share sheet. Copy link is always there too. Typing the code works.
 - **ROOM-04** The host picks 2 to 4 seats and may fill empty ones with bots. Each player picks a free colour.
@@ -126,7 +141,7 @@ What is saved is the facts, never the picture.
 - **ROOM-07** Play again keeps the room and seats.
 - **ROOM-08** A room is deleted 24 hours after its last activity.
 
-### 7.2 Turns and dropped phones
+### 7.3 Turns and dropped phones
 
 - **NET-01** The room decides everything: it rolls the die and checks every move. Phones only ask.
 - **NET-02** A repeated or late request has no effect. Each carries the version it was made against.
@@ -137,11 +152,12 @@ What is saved is the facts, never the picture.
 - **NET-06** Bots stop when no person is connected.
 - **NET-07** Leaving on purpose asks first. A bot takes the seat.
 
-### 7.3 Limits
+### 7.4 Limits
 
-- **PUB-01** Limits stop abuse: new rooms and wrong codes per hour, and messages per connection.
+- **PUB-01** Limits stop abuse: new rooms and wrong codes per hour for each account, and messages per connection.
 - **PUB-02** No chat. A few fixed reactions (default).
-- **PUB-03** A short privacy page says what is stored. Logs never hold names or room codes.
+- **PUB-03** A privacy page and short terms, readable without signing in, as Google asks. They say
+  what is stored. Logs never hold names or room codes.
 
 ## 8. Screens
 
@@ -190,8 +206,12 @@ Same shape as Decrypto.
   An open room with an old page is told to reload.
 - **TECH-06** It fits Cloudflare's free plan.
 - **TECH-07** Address: `ludo.piyushdoorwar.com` (default).
+- **TECH-08** Sign-in works as in Decrypto (its TECH-10, 11 and 16): the Worker checks Google's ID
+  token and sets its own signed, HTTP-only cookie. Other players never see the Google account ID.
+- **TECH-09** Ludo has its own Google project, client ID and session key. A test sign-in exists for
+  local testing only, never in the live version.
 
-Not in the first version: chat, voice, spectators, teams of two, accounts, statistics, and sharing
+Not in the first version: chat, voice, spectators, teams of two, player profiles, statistics, and sharing
 one phone between people.
 
 ## 11. Order of work
@@ -200,8 +220,13 @@ one phone between people.
 2. Mockups.
 3. Rules and their tests.
 4. The game with bots, playable and published.
-5. Rooms.
+5. Sign-in and rooms.
 6. Sound, motion, install, a game on real phones.
+
+Needed from the owner before step 5: a Google project named Ludo with a web client ID. Origins:
+`https://ludo.piyushdoorwar.com`, `http://localhost`, `http://localhost:8787`. Redirects:
+`https://ludo.piyushdoorwar.com/auth/google`, `http://localhost:8787/auth/google`. To open it to
+everyone, publish the consent screen once the privacy page is live.
 
 Worked cases to test first:
 
@@ -218,7 +243,6 @@ Worked cases to test first:
 
 | # | Question | Assumed for now |
 |---|---|---|
-| Q1 | Google sign-in for rooms, as in Decrypto, or only a name? | Only a name |
 | Q2 | Which house rules do you play? Blocks, lost third 6, extra roll on capture | As in section 4 |
 | Q3 | Should two to four people be able to share one phone? | Not in the first version |
 | Q4 | Which theme? | Cloth pachisi board |
