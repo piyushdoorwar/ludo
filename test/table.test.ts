@@ -56,3 +56,12 @@ test('NET-07 leaving mid-game hands the seat to a bot', () => {
   assert.ok(auto(t.seats[0]!));
   assert.equal(t.hostId, 'b');
 });
+
+test('ROLL-07 only the host chooses the dice, and the game keeps the choice', () => {
+  assert.throws(() => act(two(), 'b', { type: 'dice', weighted: true }, clock()), /host/);
+  const t = act(act(two(), 'a', { type: 'dice', weighted: true }, clock()), 'a', { type: 'start' }, clock(0, 1));
+  assert.equal(t.game!.weighted, true);
+  const asked: unknown[] = [];
+  act(t, 'a', { type: 'roll', version: t.game!.version }, { now: 0, botMs: 100, die: w => (asked.push(w), 3) });
+  assert.deepEqual(asked, [true]);
+});

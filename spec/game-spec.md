@@ -46,7 +46,12 @@ Both use the same rules code. A bot can also fill an empty seat in a room.
 
 ### 4.1 Rolling
 
-- **ROLL-01** One die, 1 to 6, every number equally likely. No rigging for anyone, bots included.
+- **ROLL-01** One die, 1 to 6. With fair dice (the default) every number is equally likely. No
+  rigging for anyone, bots included.
+- **ROLL-07** Weighted dice is a setting, off by default, fixed for a game when it starts. The odds
+  are the same for every player on every roll, whatever the state of the game: 1 at 12%; 2, 3, 4 and
+  5 at 16.5% each; 6 at 22%. The odds are shown beside the setting and in How to play, and the terms
+  mention them. The first player is always picked fairly.
 - **ROLL-02** A token leaves the yard only on a 6, and lands on its start square.
 - **ROLL-03** A 6 earns an extra roll.
 - **ROLL-04** A third 6 in a row is lost: no move, and the turn passes. Earlier moves stay.
@@ -93,15 +98,15 @@ What is saved is the facts, never the picture.
 - **STATE-02** A shared track square is `(start + progress) mod 52`, with start 0, 13, 26 and 39 for
   red, green, yellow and blue. Safe squares are 0, 8, 13, 21, 26, 34, 39 and 47.
 - **STATE-03** The game also holds: players (colour, name, person or bot), whose turn it is, the
-  step (roll, move, over), the last roll, the count of 6s in a row, the finishing order and a
-  version number that rises with every change.
+  step (roll, move, over), the last roll, the count of 6s in a row, the finishing order whether the dice are
+  weighted and a version number that rises with every change.
 - **STATE-04** Screen positions are worked out from these numbers. No pixel or square position is saved.
 - **STATE-05** The rules are plain functions: state plus an action gives a new state. The die roll
   is passed in, so tests can choose it.
 
 ## 6. With bots
 
-- **BOT-01** Type a name, choose 1 to 3 bots and your colour, then start. No sign-in. The name has
+- **BOT-01** Type a name, choose 1 to 3 bots, your colour and the dice (ROLL-07), then start. No sign-in. The name has
   up to 20 characters and is remembered on the device.
 - **BOT-02** A bot picks the first that applies: get a token home; capture; bring a token out;
   escape danger; reach a safe square or home column; move the leading token that would not end up
@@ -137,7 +142,7 @@ Only rooms need it. Playing with bots never does.
 - **ROOM-02** A room has a six-character code without lookalikes (no 0/O or 1/I/L) and a link.
 - **ROOM-03** Invite opens the share sheet. Copy link is always there too. Typing the code works.
 - **ROOM-04** A room has four seats. The host may fill empty ones with bots, or remove a player in
-  the lobby. Each player picks a free colour. With two players, the second sits opposite the host.
+  the lobby. Each player picks a free colour. The host chooses the dice (ROLL-07). With two players, the second sits opposite the host.
 - **ROOM-05** The host starts when at least two seats are taken. Someone arriving later, or a fifth
   person, is told the game has started or the room is full. No spectators.
 - **ROOM-06** If the host is gone for a minute, another player becomes host.
@@ -178,13 +183,14 @@ Only rooms need it. Playing with bots never does.
 - **UI-01** Phone first, from 320 by 568. The whole board and the die are in view without scrolling.
   The board takes the full width of a phone, edge to edge. Names sit in the yards, not in a bar
   above the board. On a wide screen the board is left and the rest beside it.
-- **UI-02** The die and Roll sit at the bottom, in thumb reach. It is always clear whose turn it is, without drawing
-  over the track.
+- **UI-02** The die and Roll sit at the bottom, in thumb reach. It is always clear whose turn it is: a blinking border runs
+  round that player's yard, never over the track. It does not blink with reduced motion.
   The game screen holds only the board, the die, one line of text and a settings button. Sound,
   rules, leaving and the rest are under Settings.
 - **UI-03** After a roll, tokens that can move are marked. Tap one to move it. A tap picks the nearest
   token that can move, because a square on a small phone is only about 21 px.
-- **UI-04** Tokens step square by square. A captured token travels back to its yard.
+- **UI-04** Tokens hop square by square. A captured token runs back along the track to its yard,
+  in about half a second.
 - **UI-05** Each colour also has its own shape, so nothing depends on colour alone.
 - **UI-06** Flat colours, one typeface, few sizes. No gradients, glows, emoji headings or boxes
   inside boxes (as Decrypto 10.5). Emoji only as players' reactions.
@@ -197,6 +203,8 @@ Only rooms need it. Playing with bots never does.
 - **UI-11** Plain words and short sentences.
 - **UI-12** The screen stays awake during a game, where the browser allows it.
 - **UI-13** Your own colour sits at the bottom left, so your yard is near your thumb.
+- **UI-14** Every roll, bots' too, is seen: the die is a cube that tumbles, bounces and lands on the
+  number, in under a second. The result is told and pawns are marked only after it lands.
 
 [mockups/index.html](../mockups/index.html) shows the order of the other screens. Its cloth look
 was set aside.

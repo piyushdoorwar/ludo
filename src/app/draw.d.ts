@@ -9,5 +9,5 @@ export const LOOKS: Record<LookKey, Look>;
 export function spot(key: LookKey, mine: Colour | null, colour: Colour, progress: number, token: number): [number, number];
 export function drawBoard(options: {
   key: LookKey; mine: Colour | null; names: Partial<Record<Colour, string>>; turn: Colour;
-  tokens: Record<Colour, number[]>; ready?: number[]; hop?: string;
+  tokens: Record<Colour, number[]>; ready?: number[]; hop?: string; ring?: boolean;
 }): string;

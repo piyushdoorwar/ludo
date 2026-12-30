@@ -1,4 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
+import { die } from './dice.ts';
 import { RuleError } from './rules.ts';
 import { act, disconnect, join, newTable, nextTick, SEATS, tick, type Action, type Table } from './table.ts';
 import type { Person } from './session.ts';
@@ -14,20 +15,12 @@ const MAX_MESSAGE = 500;
 const BURST = 80;
 const BURST_MS = 10_000;
 
-const PHONE: ReadonlySet<string> = new Set<Action['type']>(['colour', 'addBot', 'remove', 'start', 'again', 'leave', 'back', 'roll', 'move']);
+const PHONE: ReadonlySet<string> = new Set<Action['type']>(['colour', 'dice', 'addBot', 'remove', 'start', 'again', 'leave', 'back', 'roll', 'move']);
 
 /** Says why in a message first, because browsers may report a close late. */
 function shut(ws: WebSocket, code: number, reason: string) {
   ws.send(JSON.stringify({ type: 'closed', code, reason }));
   ws.close(code, reason);
-}
-
-/** ROLL-01: every face equally likely. */
-function die(): number {
-  for (;;) {
-    const byte = crypto.getRandomValues(new Uint8Array(1))[0]!;
-    if (byte < 252) return 1 + (byte % 6);
-  }
 }
 
 /** One room. The only authority on its game (TECH-02, NET-01). */
@@ -154,12 +147,12 @@ export class Room extends DurableObject<Env> {
 
   private broadcast() {
     if (!this.saved) return;
-    const { hostId, seats, game, since } = this.saved.table;
+    const { hostId, seats, game, since, weighted } = this.saved.table;
     for (const ws of this.open()) {
       const { id } = ws.deserializeAttachment() as Link;
       if (!seats.some(s => s.id === id)) continue;
       const view: View = {
-        you: id, hostId, game, since,
+        you: id, hostId, game, since, weighted: !!weighted,
         seats: seats.map(s => ({ id: s.id, name: s.name, colour: s.colour, bot: s.bot, away: !s.bot && s.goneAt !== null, auto: !s.bot && (s.left || s.missed >= 2) })),
       };
       ws.send(JSON.stringify({ type: 'view', view }));

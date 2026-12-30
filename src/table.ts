@@ -28,15 +28,18 @@ export interface Table {
   /** When the game last changed. Waits are counted from here. */
   since: number;
   bots: number;
+  /** ROLL-07, chosen by the host. */
+  weighted?: boolean;
 }
 
 export type Action =
   | { type: 'colour'; colour: Colour }
+  | { type: 'dice'; weighted: boolean }
   | { type: 'addBot' } | { type: 'remove'; id: string }
   | { type: 'start' } | { type: 'again' } | { type: 'leave' } | { type: 'back' }
   | { type: 'roll'; version: number } | { type: 'move'; version: number; token: number };
 
-export interface Clock { now: number; die: () => number; botMs: number }
+export interface Clock { now: number; die: (weighted?: boolean) => number; botMs: number }
 
 export const newTable = (now: number): Table => ({ hostId: null, seats: [], game: null, since: now, bots: 0 });
 
@@ -84,6 +87,10 @@ export function act(table: Table, id: string, action: Action, clock: Clock): Tab
       if (!COLOURS.includes(action.colour) || t.seats.some(s => s !== seat && s.colour === action.colour)) throw new RuleError('That colour is taken.');
       seat.colour = action.colour;
       break;
+    case 'dice':
+      host(); lobby();
+      t.weighted = action.weighted === true;
+      break;
     case 'addBot': {
       host(); lobby();
       if (t.seats.length >= SEATS) throw new RuleError('This room is full.');
@@ -104,7 +111,7 @@ export function act(table: Table, id: string, action: Action, clock: Clock): Tab
         const other = t.seats.find(s => s !== first)!;
         other.colour = COLOURS[(COLOURS.indexOf(first.colour) + 2) % 4]!;
       }
-      t.game = newGame(t.seats.map(({ colour, name, bot }) => ({ colour, name, bot })), clock.die() - 1);
+      t.game = newGame(t.seats.map(({ colour, name, bot }) => ({ colour, name, bot })), clock.die() - 1, !!t.weighted);
       t.since = clock.now;
       break;
     }
@@ -125,7 +132,7 @@ export function act(table: Table, id: string, action: Action, clock: Clock): Tab
       break;
     case 'roll':
       mine(action.version);
-      t.game = roll(t.game!, clock.die());
+      t.game = roll(t.game!, clock.die(t.game!.weighted));
       t.since = clock.now;
       break;
     case 'move':
@@ -172,7 +179,7 @@ export function tick(table: Table, clock: Clock): Table {
     seat.missed++;
     seat.missedTurn = game.turnNo;
   }
-  t.game = game.phase === 'roll' ? roll(game, clock.die()) : move(game, single ?? choose(game));
+  t.game = game.phase === 'roll' ? roll(game, clock.die(game.weighted)) : move(game, single ?? choose(game));
   t.since = clock.now;
   return t;
 }

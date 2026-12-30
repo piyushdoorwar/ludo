@@ -1,6 +1,7 @@
 // A room (spec section 7): the lobby, then the game.
 import { useState } from 'react';
 import { COLOURS } from '../rules.ts';
+import { DiceChoice, ODDS } from './DiceChoice.tsx';
 import { GameScreen } from './GameScreen.tsx';
 import { LOOKS } from './draw.js';
 import { useRoom } from './useRoom.ts';
@@ -84,6 +85,9 @@ export function RoomScreen({ code, onHome }: { code: string; onHome: () => void 
           ))}
         </div>
       </div>
+      {host
+        ? <DiceChoice weighted={view.weighted} onChange={weighted => send({ type: 'dice', weighted })} />
+        : <p className="small">{view.weighted ? `Weighted dice. ${ODDS}.` : 'Fair dice.'}</p>}
       <div className="foot">
         {notice && <p role="status">{notice}</p>}
         <button className="second" onClick={invite}>Invite friends</button>

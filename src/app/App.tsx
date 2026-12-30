@@ -5,6 +5,7 @@ import { api, ApiError, testSignIn } from './api.ts';
 import { BotGame, loadGame, newBotGame, type Saved } from './BotGame.tsx';
 import { drawBoard, LOOKS } from './draw.js';
 import { useLook } from './GameScreen.tsx';
+import { DiceChoice } from './DiceChoice.tsx';
 import { HowToPlay } from './HowToPlay.tsx';
 import { RoomScreen } from './RoomScreen.tsx';
 import { store } from './store.ts';
@@ -72,12 +73,14 @@ function Setup({ onBack, onStart }: { onBack: () => void; onStart: (game: Saved)
   const [bots, setBots] = useState(3);
   const [colour, setColour] = useState<Colour>('red');
   const [look] = useLook();
+  const [weighted, setWeighted] = useState(() => store.get('weighted') === '1');
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const clean = name.trim();
     if (!clean) return;
     store.set('name', clean);
-    onStart(newBotGame(clean, colour, bots));
+    store.set('weighted', weighted ? '1' : null);
+    onStart(newBotGame(clean, colour, bots, weighted));
   };
   return (
     <form className="screen" onSubmit={submit}>
@@ -91,6 +94,7 @@ function Setup({ onBack, onStart }: { onBack: () => void; onStart: (game: Saved)
         <p className="label">Your colour</p>
         <div className="choices">{COLOURS.map(c => <button type="button" key={c} className="choice" aria-pressed={colour === c} onClick={() => setColour(c)}><i style={{ background: LOOKS[look].C[c] }} aria-hidden="true" />{c}</button>)}</div>
       </div>
+      <DiceChoice weighted={weighted} onChange={setWeighted} />
       <div className="foot"><button className="go" type="submit">Start</button><button type="button" className="link" onClick={onBack}>Back</button></div>
     </form>
   );

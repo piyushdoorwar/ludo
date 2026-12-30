@@ -44,17 +44,15 @@ const triangles = C => NAMES.map((n, i) => {
   const [a, b] = [[c[3], c[0]], [c[0], c[1]], [c[1], c[2]], [c[2], c[3]]][i];
   return poly([a.join(), '7.5,7.5', b.join()], C[n]);
 }).join('');
-/* Whose turn: their name sits on a light plate, inside their own yard, never over the track. */
 const spin = (deg, inner) => el('g', { transform: `rotate(${deg} 7.5 7.5)` }, inner);
 const escape = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 let seats = {};  // colour -> name, for this drawing
-let active = null;
-/* Whose turn: their name sits on a light plate inside their own yard (UI-02). */
+/* Each player's name, inside their own yard. */
 const yardName = (n, colour, dy = -1.95) => {
   if (!seats[n]) return '';
-  const [x, y] = YARD[n], on = active === n;
+  const [x, y] = YARD[n];
   const name = seats[n].length > 10 ? `${seats[n].slice(0, 9)}…` : seats[n];
-  return (on ? el('rect', { x: x - 2, y: y + dy - .6, width: 4, height: .82, rx: .41, fill: '#fffdf5' }) : '') + text(x, y + dy, escape(name), on ? '#1d140f' : colour);
+  return text(x, y + dy, escape(name), colour);
 };
 
 /* A standing pawn. The shape on its head names the colour. */
@@ -177,11 +175,11 @@ export function spot(key, mine, colour, progress, i) {
 
 /**
  * options: key (look), mine (colour at the bottom left), names {colour: name}, turn, tokens {colour: [4]},
- * ready [token numbers of `turn` that can move], hop ("colour-token").
+ * ready [token numbers of `turn` that can move], hop ("colour-token"), ring (mark whose turn).
  */
-export function drawBoard({ key, mine, names, turn: who, tokens, ready = [], hop = '' }) {
+export function drawBoard({ key, mine, names, turn: who, tokens, ready = [], hop = '', ring = false }) {
   const L = LOOKS[key], C = L.C, deg = angle(mine);
-  seats = names; active = who;
+  seats = names;
   const home = Object.fromEntries(NAMES.map(n => [n, turned(YARD[n], deg)]));
   const track = TRACK.map(p => turned(p, deg));
   const column = Object.fromEntries(NAMES.map(n => [n, COLUMN[n].map(p => turned(p, deg))]));
@@ -202,6 +200,11 @@ export function drawBoard({ key, mine, names, turn: who, tokens, ready = [], hop
     YARD[n] = home[n];
     s += L.yard(n, home[n]);
     YARD[n] = was;
+  }
+  // UI-02: a border round the yard of whoever's turn it is.
+  if (ring) {
+    const [x, y] = home[who], edge = (stroke, w) => square(x, y, 5.82, 'none', { rx: .6, stroke, 'stroke-width': w });
+    s += el('g', { class: 'turnring' }, edge('#111', .34) + edge('#fff', .2));
   }
   const all = NAMES.filter(n => names[n]).flatMap(n => tokens[n].map((p, i) => ({ n, i, p, at: spot(key, mine, n, p, i) })));
   all.sort((a, b) => a.at[1] - b.at[1]);

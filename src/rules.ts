@@ -19,6 +19,8 @@ export type Last =
   | { kind: 'moved'; colour: Colour; die: number; token: number; from: number; to: number; caught: Token[] };
 
 export interface Game {
+  /** ROLL-07. Missing in games saved before the setting existed, which were fair. */
+  weighted?: boolean;
   players: Player[];
   /** STATE-01: -1 yard, 0 to 50 track, 51 to 55 home column, 56 home. */
   tokens: Record<Colour, number[]>;
@@ -35,14 +37,14 @@ export interface Game {
 
 export class RuleError extends Error {}
 
-export function newGame(players: Player[], first: number): Game {
+export function newGame(players: Player[], first: number, weighted = false): Game {
   const sorted = [...players].sort((a, b) => COLOURS.indexOf(a.colour) - COLOURS.indexOf(b.colour));
   if (sorted.length < 2 || sorted.length > 4 || new Set(sorted.map(p => p.colour)).size !== sorted.length) {
     throw new RuleError('A game needs two to four players of different colours.');
   }
   const turn = first % sorted.length;
   const tokens = Object.fromEntries(COLOURS.map(c => [c, [YARD, YARD, YARD, YARD]])) as Game['tokens'];
-  return { players: sorted, tokens, turn, turnNo: 1, phase: 'roll', die: 6, sixes: 0, places: [], version: 1, last: { kind: 'start', colour: sorted[turn]!.colour } };
+  return { weighted, players: sorted, tokens, turn, turnNo: 1, phase: 'roll', die: 6, sixes: 0, places: [], version: 1, last: { kind: 'start', colour: sorted[turn]!.colour } };
 }
 
 export const current = (game: Game): Player => game.players[game.turn]!;

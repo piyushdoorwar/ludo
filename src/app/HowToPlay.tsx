@@ -1,3 +1,5 @@
+import { ODDS } from './DiceChoice.tsx';
+
 /** Section 4 of the spec, in plain words. */
 export function HowToPlay({ onDone }: { onDone: () => void }) {
   return (
@@ -9,6 +11,7 @@ export function HowToPlay({ onDone }: { onDone: () => void }) {
         <li>You need a 6 to bring a pawn out.</li>
         <li>A 6 gives you another roll. A third 6 in a row is lost.</li>
         <li>If you can move, you must.</li>
+        <li>Dice are fair unless a game is set to weighted. Weighted odds, the same for everyone: {ODDS}.</li>
       </ul>
       <h3>Catching</h3>
       <ul>

@@ -1,8 +1,9 @@
 // Playing with bots (spec section 6): everything happens on this device.
 import { useEffect, useState } from 'react';
 import { choose } from '../bots.ts';
+import { die } from '../dice.ts';
 import { COLOURS, current, endNow, move, newGame, onlyMove, roll, type Colour, type Game, type Player } from '../rules.ts';
-import { GameScreen } from './GameScreen.tsx';
+import { duration, GameScreen } from './GameScreen.tsx';
 import { store } from './store.ts';
 
 export interface Saved { game: Game; mine: Colour }
@@ -20,22 +21,14 @@ export function loadGame(): Saved | null {
   }
 }
 
-/** ROLL-01: every face equally likely. */
-function die(): number {
-  for (;;) {
-    const byte = crypto.getRandomValues(new Uint8Array(1))[0]!;
-    if (byte < 252) return 1 + (byte % 6);
-  }
-}
-
 const BOTS = ['Meera', 'Ravi', 'Asha', 'Kabir'];
 
-export function newBotGame(name: string, mine: Colour, bots: number): Saved {
+export function newBotGame(name: string, mine: Colour, bots: number, weighted = false): Saved {
   const start = COLOURS.indexOf(mine);
   const seats = bots === 1 ? [2] : bots === 2 ? [1, 2] : [1, 2, 3]; // SET-02: one bot sits opposite
   const names = BOTS.filter(n => n.toLowerCase() !== name.toLowerCase());
   const players: Player[] = [{ colour: mine, name, bot: false }, ...seats.map((s, i) => ({ colour: COLOURS[(start + s) % 4]!, name: names[i]!, bot: true }))];
-  return { mine, game: newGame(players, die() - 1) };
+  return { mine, game: newGame(players, die() - 1, weighted) };
 }
 
 export function BotGame({ start, onLeave, onAgain }: { start: Saved; onLeave: () => void; onAgain: () => void }) {
@@ -52,13 +45,11 @@ export function BotGame({ start, onLeave, onAgain }: { start: Saved; onLeave: ()
     const person = current(game).colour === mine;
     const single = game.phase === 'move' ? onlyMove(game) : null;
     if (person && single === null) return;
-    // Long enough to watch the last move finish.
-    const last = game.last;
-    const walking = last.kind === 'moved' ? (last.from < 0 ? 1 : last.to - last.from) * 170 : 0;
-    const wait = walking + (hurry ? 150 : person ? 600 : 800);
+    // Long enough to watch the last roll or move finish.
+    const wait = duration(game.last) + (hurry ? 150 : person ? 600 : 800);
     const timer = setTimeout(() => {
       setHurry(false);
-      setGame(g => (g.phase === 'roll' ? roll(g, die()) : move(g, single ?? choose(g))));
+      setGame(g => (g.phase === 'roll' ? roll(g, die(g.weighted)) : move(g, single ?? choose(g))));
     }, wait);
     return () => clearTimeout(timer);
   }, [game, mine, hurry]);
@@ -69,7 +60,7 @@ export function BotGame({ start, onLeave, onAgain }: { start: Saved; onLeave: ()
       <GameScreen
         game={game}
         mine={mine}
-        onRoll={() => setGame(g => (g.phase === 'roll' && current(g).colour === mine ? roll(g, die()) : g))}
+        onRoll={() => setGame(g => (g.phase === 'roll' && current(g).colour === mine ? roll(g, die(g.weighted)) : g))}
         onMove={token => setGame(g => (g.phase === 'move' && current(g).colour === mine ? move(g, token) : g))}
         over={<span className="row"><button className="link" onClick={onAgain}>Play again</button><button className="link" onClick={onLeave}>Home</button></span>}
         menu={close => (

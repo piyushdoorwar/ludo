@@ -1,12 +1,17 @@
 // The game screen: the board, the die, one line of text and Settings (UI-02).
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { COLOURS, current, movable, onlyMove, type Colour, type Game } from '../rules.ts';
+import { COLOURS, current, movable, onlyMove, type Colour, type Game, type Last } from '../rules.ts';
 import { drawBoard, LOOKS, spot, type LookKey } from './draw.js';
 import { muted, play, setMuted } from './sound.ts';
 import { store } from './store.ts';
 import { HowToPlay } from './HowToPlay.tsx';
 
-const STEP = 170;
+const STEP = 200;
+const ROLL = 800;
+/** A caught pawn's run home, in frames. */
+const BACK = 12;
+const FRAME = 45;
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ORDINAL = ['first', 'second', 'third', 'fourth'];
 
 export function useLook(): [LookKey, (key: LookKey) => void] {
@@ -17,9 +22,16 @@ export function useLook(): [LookKey, (key: LookKey) => void] {
   return [look, key => { store.set('look', key); set(key); }];
 }
 
+/** How long the screen takes to show what just happened. */
+export function duration(last: Last): number {
+  if (last.kind === 'start') return 0;
+  if (last.kind !== 'moved') return ROLL;
+  return (last.from < 0 ? 1 : last.to - last.from) * STEP + (last.caught.length ? BACK * FRAME : 0);
+}
+
 /** Shows a move square by square (UI-04), with its sounds, then settles on the real positions. */
 function useShown(game: Game, look: LookKey) {
-  const [shown, setShown] = useState({ tokens: game.tokens, hop: '', busy: false });
+  const [shown, setShown] = useState({ tokens: game.tokens, hop: '', busy: false, rolling: false, die: game.die, spins: 0 });
   const seen = useRef(game);
   const voice = useRef(look);
   voice.current = look;
@@ -28,7 +40,7 @@ function useShown(game: Game, look: LookKey) {
     seen.current = game;
     if (before === game || before.version === game.version) return;
     const last = game.last;
-    const settle = () => setShown({ tokens: game.tokens, hop: '', busy: false });
+    const settle = () => setShown(s => ({ tokens: game.tokens, hop: '', busy: false, rolling: false, die: game.die, spins: s.spins }));
     // After a gap, such as a locked phone, jump straight to the present.
     if (game.version !== before.version + 1 || last.kind === 'start') return settle();
     const timers: ReturnType<typeof setTimeout>[] = [];
@@ -36,8 +48,13 @@ function useShown(game: Game, look: LookKey) {
     if (last.kind !== 'moved') {
       play(voice.current, 'roll');
       if (last.die === 6 && last.kind === 'rolled') later(0, () => play(voice.current, 'six'));
-      if (last.kind !== 'rolled') later(450, () => play(voice.current, 'none'));
-      settle();
+      if (last.kind !== 'rolled') later(ROLL, () => play(voice.current, 'none'));
+      // UI-14 and UI-09: the die tumbles before the result is told, unless motion is turned down.
+      if (still()) settle();
+      else {
+        setShown(s => ({ tokens: game.tokens, hop: '', busy: true, rolling: true, die: game.die, spins: s.spins + 1 }));
+        later(ROLL, settle);
+      }
     } else {
       const { colour, token, from, to, caught } = last;
       const steps = from < 0 ? 1 : to - from;
@@ -46,13 +63,22 @@ function useShown(game: Game, look: LookKey) {
           play(voice.current, from < 0 ? 'out' : 'hop', k);
           const tokens = structuredClone(before.tokens);
           tokens[colour][token] = from < 0 ? 0 : from + k;
-          setShown({ tokens, hop: `${colour}-${token}`, busy: true });
+          setShown(s => ({ tokens, hop: `${colour}-${token}`, busy: true, rolling: false, die: game.die, spins: s.spins }));
         });
       }
       later(steps * STEP, () => {
         if (caught.length) play(voice.current, 'capture');
         if (to === 56) play(voice.current, 'home');
-        settle();
+        if (!caught.length || still()) return settle();
+        // UI-04: whoever was caught runs back along the track to their yard.
+        for (let f = 1; f <= BACK; f++) {
+          later(f * FRAME, () => {
+            if (f === BACK) return settle();
+            const tokens = structuredClone(game.tokens);
+            for (const c of caught) tokens[c.colour][c.token] = Math.round(before.tokens[c.colour][c.token]! * (1 - f / BACK));
+            setShown(s => ({ ...s, tokens, hop: '', busy: true }));
+          });
+        }
       });
     }
     return () => { timers.forEach(clearTimeout); settle(); };
@@ -73,12 +99,27 @@ function useAwake() {
 
 const PIPS: Record<number, number[]> = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 
-function Die({ face }: { face: number }) {
+/** Each face's place on the cube, and the turn that brings it to the front. */
+const SIDES: Record<number, { at: string; show: [number, number] }> = {
+  1: { at: 'rotateY(0deg)', show: [0, 0] }, 6: { at: 'rotateY(180deg)', show: [0, 180] },
+  2: { at: 'rotateY(90deg)', show: [0, -90] }, 5: { at: 'rotateY(-90deg)', show: [0, 90] },
+  3: { at: 'rotateX(90deg)', show: [-90, 0] }, 4: { at: 'rotateX(-90deg)', show: [90, 0] },
+};
+
+/** UI-14: a cube that turns right over, twice each way, before it lands on the number. */
+function Die({ face, spins }: { face: number; spins: number }) {
+  const [x, y] = SIDES[face]!.show;
   return (
-    <svg viewBox="0 0 3 3" aria-hidden="true">
-      <rect width="3" height="3" rx=".6" fill="#fffdf5" />
-      {PIPS[face]!.map(p => <circle key={p} cx={.7 + (p % 3) * .8} cy={.7 + Math.floor(p / 3) * .8} r=".29" fill="#221a14" />)}
-    </svg>
+    <span key={spins} className="throw" aria-hidden="true">
+      <span className="cube" style={{ '--x': `${x}deg`, '--y': `${y}deg` } as React.CSSProperties}>
+        {Object.entries(SIDES).map(([n, side]) => (
+          <svg key={n} viewBox="0 0 3 3" style={{ transform: `${side.at} translateZ(30px)` }}>
+            <rect width="3" height="3" rx=".45" fill="#fffdf5" stroke="#c9bfa8" strokeWidth=".08" />
+            {PIPS[Number(n)]!.map(p => <circle key={p} cx={.7 + (p % 3) * .8} cy={.7 + Math.floor(p / 3) * .8} r=".29" fill="#221a14" />)}
+          </svg>
+        ))}
+      </span>
+    </span>
   );
 }
 
@@ -102,19 +143,21 @@ export function GameScreen({ game, mine, onRoll, onMove, notice, menu, over }: P
   const [open, setOpen] = useState<'' | 'menu' | 'rules'>('');
   const board = useRef<SVGSVGElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
-  const { tokens, hop, busy } = useShown(game, look);
+  const { tokens, hop, busy, rolling, die, spins } = useShown(game, look);
   useAwake();
 
   const L = LOOKS[look];
   const player = current(game);
+  // While the die is in the air the turn still looks like the roller's, even if it is about to pass.
+  const turn = rolling && game.last.kind !== 'start' ? game.last.colour : player.colour;
   const names = Object.fromEntries(game.players.map(p => [p.colour, p.colour === mine ? 'You' : p.name])) as Partial<Record<Colour, string>>;
   const myTurn = mine === player.colour && game.phase !== 'over';
   const canRoll = myTurn && game.phase === 'roll' && !busy;
   const ready = myTurn && game.phase === 'move' && !busy && onlyMove(game) === null ? movable(game) : [];
   const svg = useMemo(
-    () => drawBoard({ key: look, mine, names, turn: player.colour, tokens, ready, hop }),
+    () => drawBoard({ key: look, mine, names, turn, tokens, ready, hop, ring: game.phase !== 'over' }),
     // eslint-disable-next-line
-    [look, mine, JSON.stringify(names), player.colour, tokens, ready.join(), hop],
+    [look, mine, JSON.stringify(names), turn, game.phase, tokens, ready.join(), hop],
   );
 
   useEffect(() => {
@@ -135,7 +178,7 @@ export function GameScreen({ game, mine, onRoll, onMove, notice, menu, over }: P
   const whose = (c: Colour) => (c === mine ? 'Your' : `${names[c]}'s`);
   const title = game.phase === 'over'
     ? (game.places[0] === mine ? 'You won' : `${names[game.places[0]!]} won`)
-    : myTurn ? 'Your turn' : `${names[player.colour]}'s turn`;
+    : turn === mine ? 'Your turn' : `${names[turn]}'s turn`;
 
   let line = '';
   const last = game.last;
@@ -149,13 +192,14 @@ export function GameScreen({ game, mine, onRoll, onMove, notice, menu, over }: P
   else if (last.kind === 'moved' && last.caught.length) line = `${last.colour === mine ? 'You' : names[last.colour]} caught ${last.caught.map(c => (c.colour === mine ? 'your pawn' : `${names[c.colour]}'s pawn`)).join(' and ')}.`;
   else if (last.kind === 'moved' && last.to === 56) line = `${whose(last.colour)} pawn is home.`;
   if (canRoll && last.kind !== 'start') line = `${line} Tap the die.`.trim();
+  if (rolling) line = 'Rolling…';
 
   return (
-    <div className="screen game" style={{ '--bg': L.bg, '--fg': L.fg, '--turn': L.C[player.colour] } as React.CSSProperties}>
+    <div className="screen game" style={{ '--bg': L.bg, '--fg': L.fg, '--turn': L.C[turn] } as React.CSSProperties}>
       <svg ref={board} className="board" viewBox="0 0 15 15" role="img" aria-label={summary(game, names)} onClick={tap} dangerouslySetInnerHTML={{ __html: svg }} />
       <div className="panel">
-        <button className={`die${canRoll ? ' ready' : ''}`} disabled={!canRoll} onClick={onRoll} aria-label={canRoll ? 'Roll the die' : `The die shows ${game.die}`}>
-          <Die face={game.die} />
+        <button className={`die${canRoll ? ' ready' : ''}${rolling ? ' rolling' : ''}`} disabled={!canRoll} onClick={onRoll} aria-label={canRoll ? 'Roll the die' : rolling ? 'The die is rolling' : `The die shows ${die}`}>
+          <Die face={die} spins={spins} />
         </button>
         <div className="say" aria-live="polite">
           <strong>{title}</strong>
@@ -174,6 +218,7 @@ export function GameScreen({ game, mine, onRoll, onMove, notice, menu, over }: P
           <div className="stack">
             <h2>Settings</h2>
             <button className="option" aria-pressed={sound} onClick={() => { setMuted(sound); setSound(!sound); }}>Sound: {sound ? 'on' : 'off'}</button>
+            <p className="small">Dice: {game.weighted ? 'weighted' : 'fair'}</p>
             <h3>Board look</h3>
             {(Object.keys(LOOKS) as LookKey[]).map(k => <button key={k} className="option" aria-pressed={k === look} onClick={() => setLook(k)}>{LOOKS[k].label}</button>)}
             <h3>Game</h3>
