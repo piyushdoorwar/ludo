@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 
-/** Counts one account's recent requests (PUB-04). One object per account, emptied when it goes quiet. */
+/** Counts one account's recent requests (PUB-01). One object per account, emptied when it goes quiet. */
 export class Limits extends DurableObject<Env> {
   take(kind: string, max: number, seconds: number): boolean {
     const { kv } = this.ctx.storage;

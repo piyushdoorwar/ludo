@@ -1,7 +1,7 @@
-// Signed cookies (AUTH-06, TECH-11): readable only by the server, with no database.
+// Signed cookies (AUTH-06, TECH-08): readable only by the server, with no database.
 
 export interface Person {
-  /** Made from the Google account ID, so the real one never reaches other players (TECH-16). */
+  /** Made from the Google account ID, so the real one never reaches other players (TECH-08). */
   id: string;
   name: string;
 }

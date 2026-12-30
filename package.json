@@ -11,7 +11,7 @@
     "build": "vite build",
     "test": "node --test --test-concurrency=1 'test/*.test.ts'",
     "play": "node play/bots.ts && node play/room.ts",
-    "check": "cf types && tsc && tsc -p tsconfig.app.json && tsc -p tsconfig.worker.json"
+    "check": "cf workers types && tsc && tsc -p tsconfig.worker.json && tsc -p tsconfig.app.json"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "2.2.3",

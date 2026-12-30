@@ -1,0 +1,72 @@
+/* One typeface and few sizes (UI-06). The background and text colours come from the chosen look. */
+:root { --bg: #3b2415; --fg: #fbe9c8; color-scheme: dark; }
+* { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; }
+body { background: var(--bg); color: var(--fg); font: 500 1.0625rem/1.35 "Anek Latin Variable", system-ui, sans-serif; }
+button, input { font: inherit; color: inherit; }
+button { background: none; border: 0; cursor: pointer; touch-action: manipulation; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+h1 { font-size: 1.75rem; line-height: 1.1; }
+h2 { font-size: 1.5rem; }
+h3 { font-size: .875rem; font-weight: 600; opacity: .8; margin-top: 8px; }
+ul { list-style-position: inside; }
+
+.screen { max-width: 480px; min-height: 100dvh; margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 20px; }
+.title { font-size: 3.5rem; }
+.hero { width: min(100%, 300px, 40dvh); margin: auto; border-radius: 8px; }
+.foot { margin-top: auto; display: grid; gap: 8px; text-align: center; }
+.stack { display: grid; gap: 10px; }
+.label { display: block; font-size: .875rem; }
+label.label .field { margin-top: 6px; }
+.field { display: block; width: 100%; min-height: 48px; background: none; border: 0; border-bottom: 1.5px solid; font-size: 1.375rem; font-weight: 700; }
+.code { letter-spacing: .08em; }
+h1.code { font-size: 3rem; }
+.go, .second { min-height: 56px; width: 100%; display: flex; align-items: center; justify-content: center; padding: 8px 16px; border-radius: 10px; border: 1.5px solid var(--fg); font-weight: 700; text-align: center; text-decoration: none; }
+.go { background: var(--fg); color: var(--bg); }
+.go:disabled { background: none; color: inherit; opacity: .6; }
+.second { color: inherit; }
+.link { min-height: 44px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.choices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.choice { flex: 1; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 1.5px solid #ffffff55; border-radius: 10px; font-weight: 700; text-transform: capitalize; font-size: .875rem; }
+.choice[aria-pressed=true] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.choice:disabled { opacity: .35; }
+.choice i, .seats i { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #fffc; flex: none; }
+.seats { list-style: none; }
+.seats li { display: flex; align-items: center; gap: 12px; min-height: 52px; border-bottom: 1.5px dashed #ffffff55; }
+.seats .name { font-size: 1.25rem; font-weight: 700; overflow-wrap: anywhere; }
+.seats small { margin-left: auto; font-size: .875rem; opacity: .8; }
+.links { display: flex; justify-content: center; gap: 24px; font-size: .875rem; }
+.links a { color: inherit; min-height: 44px; display: flex; align-items: center; }
+
+/* The game: the board takes the whole width (UI-01). */
+.game { padding-inline: 0; gap: 0; background: var(--bg); color: var(--fg); height: 100dvh; min-height: 420px; }
+.board { display: block; width: min(100%, calc(100dvh - 150px)); margin: auto; user-select: none; touch-action: manipulation; }
+.panel { display: flex; align-items: center; gap: 16px; padding: 8px 16px; min-height: 120px; }
+.die { flex: none; width: 88px; height: 88px; border-radius: 20px; background: var(--turn); display: grid; place-items: center; }
+.die svg { width: 68px; height: 68px; }
+.die.ready { animation: nudge 1s infinite; }
+.say { flex: 1; }
+.say strong { display: block; font-size: 1.5rem; line-height: 1.1; }
+.say span { opacity: .9; }
+.say .row { display: flex; gap: 16px; opacity: 1; }
+.gear { flex: none; width: 48px; height: 48px; display: grid; place-items: center; }
+dialog { margin: auto auto 0; width: 100%; max-width: 480px; max-height: 90dvh; border: 0; border-radius: 20px 20px 0 0; padding: 20px 16px calc(16px + env(safe-area-inset-bottom)); background: var(--bg); color: var(--fg); }
+dialog::backdrop { background: #000a; }
+.option { min-height: 48px; width: 100%; padding: 8px 14px; border-radius: 10px; border: 1.5px solid #ffffff55; font-weight: 700; text-align: left; }
+.option[aria-pressed=true] { background: var(--fg); color: var(--bg); }
+.small { font-size: .875rem; }
+.rules ul { display: grid; gap: 4px; }
+
+/* On a wide screen the board is on the left and the rest beside it. */
+@media (min-width: 800px) and (orientation: landscape) {
+  .game { max-width: 1100px; flex-direction: row; align-items: center; }
+  .board { width: min(100dvh - 32px, 100% - 340px); }
+  .panel { width: 340px; flex-wrap: wrap; }
+}
+
+.can { animation: bob .6s ease-in-out infinite alternate; }
+.hop { animation: hop .16s ease-out; }
+@keyframes bob { to { transform: translateY(-.16px); } }
+@keyframes hop { 50% { transform: translateY(-.45px); } }
+@keyframes nudge { 50% { transform: scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }

@@ -1,4 +1,4 @@
-// Sign in with Google (AUTH-01, TECH-10). Google posts a signed ID token straight to this server.
+// Sign in with Google (AUTH-01, TECH-08). Google posts a signed ID token straight to this server.
 // No client secret is involved, and only the account ID and first name are read.
 import { fromBase64, openSealed, playerId, seal, toBase64, type Person } from './session.ts';
 
