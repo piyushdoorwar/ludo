@@ -1,0 +1,225 @@
+# Ludo: game spec
+
+Status: draft, 30 December 2026. Nothing is built yet.
+
+This file is the source of truth. A change in behaviour starts here, then goes into code.
+
+How to read it:
+
+- Every requirement has an ID (`MOVE-02`), so we can discuss, build and test it by name.
+- **(default)** marks a choice not yet confirmed. Any of them can be overruled.
+- Section 12 lists the open questions.
+
+## 1. The game in one minute
+
+Two to four players, each with four tokens of one colour. Roll a die, bring tokens out, move them
+once round the board and up your own home column. The first to get all four home wins.
+
+Two ways to play:
+
+- **With bots:** on one device, no account, no server.
+- **With friends:** a private room, each on their own phone, joined by a code or link.
+
+Both use the same rules code. A bot can also fill an empty seat in a room.
+
+## 2. Words
+
+| Term | Meaning |
+|---|---|
+| Token | A playing piece. Four per player |
+| Yard | The coloured corner where tokens wait to come out |
+| Track | The 52 squares round the board, shared by all |
+| Start square | Where a token of that colour enters the track |
+| Star square | A marked safe square on the track |
+| Home column | Five squares only that colour can use, leading to the centre |
+| Home | The centre. A token there has finished |
+| Extra roll | Another roll in the same turn |
+
+## 3. Setup
+
+- **SET-01** Colours in turn order, clockwise: red, green, yellow, blue (default).
+- **SET-02** Two to four players. Two players sit in opposite corners.
+- **SET-03** All tokens start in the yard.
+- **SET-04** The first player is picked at random, and the game says who (default).
+
+## 4. Rules
+
+### 4.1 Rolling
+
+- **ROLL-01** One die, 1 to 6, every number equally likely. No rigging for anyone, bots included.
+- **ROLL-02** A token leaves the yard only on a 6, and lands on its start square.
+- **ROLL-03** A 6 earns an extra roll.
+- **ROLL-04** A third 6 in a row is lost: no move, and the turn passes. Earlier moves stay (default).
+- **ROLL-05** If no token can move, the turn passes. A 6 still earns its extra roll (default).
+- **ROLL-06** If only one move is possible, it is made for you after a short pause (default). Tokens
+  stacked on one square count as one move.
+
+### 4.2 Moving
+
+- **MOVE-01** A token moves clockwise by exactly the number rolled. The whole roll goes to one token.
+- **MOVE-02** After 50 steps from its start square a token turns into its home column, never
+  continuing round the track.
+- **MOVE-03** Reaching home needs the exact number. A token 3 steps away cannot use a 4, 5 or 6.
+- **MOVE-04** A finished token never moves again.
+- **MOVE-05** A player with a legal move must take one. There is no passing by choice.
+
+### 4.3 Capturing and safety
+
+- **CAP-01** Ending a move on a single opponent token sends it back to its yard. Passing over does not.
+- **CAP-02** Nothing is captured on the eight safe squares: the four start squares and the four
+  star squares, each 8 steps after a start square. Any number of tokens can share them.
+- **CAP-03** Two or more tokens of one colour on a square protect each other: an opponent can land
+  there and share the square without capturing (default).
+- **CAP-04** No blocks: every token can pass every other token (default).
+- **CAP-05** A capture earns an extra roll (default).
+- **CAP-06** Getting a token home earns an extra roll (default).
+- **CAP-07** One move earns at most one extra roll: a 6 that captures gives one, not two (default).
+
+### 4.4 Ending
+
+- **END-01** The first player with four tokens home wins.
+- **END-02** The others play on for second and third place. With one player left, they are last and
+  the game is over (default).
+- **END-03** In a game with bots, once you finish you can end it there. The remaining places go by
+  total steps travelled (default).
+
+## 5. Game state
+
+What is saved is the facts, never the picture.
+
+- **STATE-01** A token is one number, its progress: `-1` in the yard, `0` to `50` on the track
+  (counted from its own start), `51` to `55` in the home column, `56` home.
+- **STATE-02** A shared track square is `(start + progress) mod 52`, with start 0, 13, 26 and 39 for
+  red, green, yellow and blue. Safe squares are 0, 8, 13, 21, 26, 34, 39 and 47.
+- **STATE-03** The game also holds: players (colour, name, person or bot), whose turn it is, the
+  step (roll, move, over), the last roll, the count of 6s in a row, the finishing order and a
+  version number that rises with every change.
+- **STATE-04** Screen positions are worked out from these numbers. No pixel or square position is saved.
+- **STATE-05** The rules are plain functions: state plus an action gives a new state. The die roll
+  is passed in, so tests can choose it.
+
+## 6. With bots
+
+- **BOT-01** Choose 1 to 3 bots and your colour, then start. No sign-in.
+- **BOT-02** A bot picks the first that applies: get a token home; capture; bring a token out;
+  escape danger; reach a safe square or home column; move the leading token that would not end up
+  in danger; move the leading token (default).
+- **BOT-03** "In danger" means an opponent token is 1 to 6 squares behind, or could come out onto
+  that square.
+- **BOT-04** A bot's turn is slow enough to follow, about one second per action. A tap speeds it up.
+- **BOT-05** One level of skill in the first version (default).
+- **BOT-06** The game is saved on the device after every move and offered again on return.
+- **BOT-07** After one visit, it works with no internet (as in 2048).
+
+## 7. With friends
+
+### 7.1 Joining
+
+- **ROOM-01** Players type a name and play. No Google sign-in (default, see Q1). A signed cookie
+  keeps the same seat on that browser.
+- **ROOM-02** A room has a six-character code without lookalikes (no 0/O or 1/I/L) and a link.
+- **ROOM-03** Invite opens the share sheet. Copy link is always there too. Typing the code works.
+- **ROOM-04** The host picks 2 to 4 seats and may fill empty ones with bots. Each player picks a free colour.
+- **ROOM-05** The host starts when at least two seats are taken. Someone arriving later, or a fifth
+  person, is told the game has started or the room is full. No spectators.
+- **ROOM-06** If the host is gone for a minute, another player becomes host.
+- **ROOM-07** Play again keeps the room and seats.
+- **ROOM-08** A room is deleted 24 hours after its last activity.
+
+### 7.2 Turns and dropped phones
+
+- **NET-01** The room decides everything: it rolls the die and checks every move. Phones only ask.
+- **NET-02** A repeated or late request has no effect. Each carries the version it was made against.
+- **NET-03** Each turn action has 30 seconds (default). Then the room rolls, or moves as a bot would.
+- **NET-04** A phone that locks, reloads or changes network returns to the same seat and state.
+- **NET-05** Everyone sees who is disconnected. After two timed-out turns in a row, a bot plays that
+  seat until its player returns or takes an action (default).
+- **NET-06** Bots stop when no person is connected.
+- **NET-07** Leaving on purpose asks first. A bot takes the seat.
+
+### 7.3 Limits
+
+- **PUB-01** Limits stop abuse: new rooms and wrong codes per hour, and messages per connection.
+- **PUB-02** No chat. A few fixed reactions (default).
+- **PUB-03** A short privacy page says what is stored. Logs never hold names or room codes.
+
+## 8. Screens
+
+| Screen | For | Main button |
+|---|---|---|
+| Home | Choose how to play, continue a saved game | Play with bots / Play with friends |
+| Bot setup | Number of bots, colour | Start |
+| Lobby | Seats, colours, invite | Start (host) |
+| Board | The game | Roll |
+| Result | Places | Play again |
+| Rules | Section 4 in plain words | Got it |
+
+## 9. Look and feel
+
+- **UI-01** Phone first, from 320 by 568. The whole board and the die are in view without scrolling.
+  On a wide screen the board is left and the rest beside it.
+- **UI-02** The die and Roll sit at the bottom, in thumb reach. It is always clear whose turn it is.
+- **UI-03** After a roll, tokens that can move are marked. Tap one to move it. Touch targets are at
+  least 44 px, and stacked tokens can still be chosen.
+- **UI-04** Tokens step square by square. A captured token travels back to its yard.
+- **UI-05** Each colour also has its own shape, so nothing depends on colour alone.
+- **UI-06** Flat colours, one typeface, few sizes. No gradients, glows, emoji headings or boxes
+  inside boxes (as Decrypto 10.5). Emoji only as players' reactions.
+- **UI-07** Theme: a cloth pachisi board, the Indian game Ludo comes from (default, see Q4).
+- **UI-08** Sounds are made in the browser, with a remembered off switch.
+- **UI-09** With reduced motion nothing slides or spins.
+- **UI-10** Screen readers hear the roll, the move and whose turn it is.
+- **UI-11** Plain words and short sentences.
+- **UI-12** The screen stays awake during a game, where the browser allows it.
+
+Mockups of Home, Lobby, Board and Result are approved before the screens are built.
+
+## 10. How it is built
+
+Same shape as Decrypto.
+
+- **TECH-01** TypeScript, React and Vite. One Cloudflare Worker serves the pages and the live
+  connections, set up with `cloudflare.config.ts` and `cf`.
+- **TECH-02** One Durable Object per room. It saves its state in its own storage, because Cloudflare
+  clears idle rooms from memory. No other database.
+- **TECH-03** `src/rules.ts` and `src/bots.ts` have no browser or Cloudflare code. The bot game and
+  the room both use them.
+- **TECH-04** Every push is tested: types, rules, rooms, and whole games in Chrome with Playwright.
+  Only a passing `main` is published.
+- **TECH-05** Installable as an app. The offline cache is stored by version, so versions never mix.
+  An open room with an old page is told to reload.
+- **TECH-06** It fits Cloudflare's free plan.
+- **TECH-07** Address: `ludo.piyushdoorwar.com` (default).
+
+Not in the first version: chat, voice, spectators, teams of two, accounts, statistics, and sharing
+one phone between people.
+
+## 11. Order of work
+
+1. Agree this spec.
+2. Mockups.
+3. Rules and their tests.
+4. The game with bots, playable and published.
+5. Rooms.
+6. Sound, motion, install, a game on real phones.
+
+Worked cases to test first:
+
+| Case | Situation | Expected |
+|---|---|---|
+| A | All tokens in the yard, roll 5 | No move, turn passes |
+| B | Token at progress 53, roll 4 | That token cannot move |
+| C | Token at progress 53, roll 3 | Home, extra roll |
+| D | Third 6 in a row | No move, turn passes |
+| E | Land on a lone opponent on a star square | Both stay, no extra roll |
+| F | Red at progress 49, roll 4 | Red ends at 53, in its home column |
+
+## 12. Open questions
+
+| # | Question | Assumed for now |
+|---|---|---|
+| Q1 | Google sign-in for rooms, as in Decrypto, or only a name? | Only a name |
+| Q2 | Which house rules do you play? Blocks, lost third 6, extra roll on capture | As in section 4 |
+| Q3 | Should two to four people be able to share one phone? | Not in the first version |
+| Q4 | Which theme? | Cloth pachisi board |
+| Q5 | Is there a date it must be ready by? | No |
