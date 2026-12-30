@@ -1,4 +1,7 @@
 import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { cloudflare } from '@cloudflare/vite-plugin';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
@@ -7,11 +10,16 @@ import { defineConfig, type Plugin } from 'vite';
 const offline = (): Plugin => ({
   name: 'offline',
   apply: 'build',
-  generateBundle(_, bundle) {
-    if (this.environment.name !== 'client') return;
-    const files = ['/', ...Object.keys(bundle).filter(f => /\.(js|css|woff2)$/.test(f)).map(f => `/${f}`)];
+  // Written from the finished folder: Vite drops some empty scripts late, and one missing file stops the whole install.
+  writeBundle: {
+    sequential: true,
+    order: 'post',
+    async handler(options, bundle) {
+      if (this.environment.name !== 'client') return;
+      const built = Object.keys(bundle).filter(f => /\.(js|css|woff2)$/.test(f) && existsSync(join(options.dir!, f)));
+      const files = ['/', '/favicon.svg', '/manifest.webmanifest', ...built.map(f => `/${f}`)];
     const version = createHash('sha256').update(files.join()).digest('hex').slice(0, 12);
-    this.emitFile({ type: 'asset', fileName: 'sw.js', source: `const NAME = 'ludo-${version}', FILES = ${JSON.stringify(files)};
+    await writeFile(join(options.dir!, 'sw.js'), `const NAME = 'ludo-${version}', FILES = ${JSON.stringify(files)};
 addEventListener('install', e => e.waitUntil(caches.open(NAME).then(c => c.addAll(FILES))));
 addEventListener('activate', e => e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== NAME).map(k => caches.delete(k))))));
 addEventListener('fetch', e => {
@@ -22,7 +30,8 @@ addEventListener('fetch', e => {
   if (app) e.respondWith(fetch(e.request).catch(() => caches.match('/')));
   else e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request)));
 });
-` });
+`);
+    },
   },
 });
 
