@@ -18,6 +18,8 @@ npm run check   # types
 
 ## Publishing
 
+Every passing `main` also publishes a bots-only prototype to <https://piyushdoorwar.com/ludo/>.
+
 Push to `main`. GitHub tests, then publishes to `ludo.piyushdoorwar.com`.
 
 It needs:

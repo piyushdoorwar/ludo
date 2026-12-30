@@ -219,6 +219,9 @@ Same shape as Decrypto.
 - **TECH-07** Address: `ludo.piyushdoorwar.com` (default).
 - **TECH-08** Sign-in works as in Decrypto (its TECH-10, 11 and 16): the Worker checks Google's ID
   token and sets its own signed, HTTP-only cookie. Other players never see the Google account ID.
+- **TECH-10** A prototype for trying the game is published to GitHub Pages at
+  `piyushdoorwar.com/ludo/` from every passing `main`. Pages only serves files, so it has the bot
+  game and no rooms, which say they are not open yet. Built with `vite build --mode pages`.
 - **TECH-09** Ludo has its own Google project, client ID and session key. A test sign-in exists for
   local testing only, never in the live version.
 

@@ -25,7 +25,8 @@ export function App() {
   const [screen, setScreen] = useState<Screen>(invited() ? { at: 'friends' } : { at: 'home' });
   const [look] = useLook();
   const go = (next: Screen) => {
-    if (next.at === 'home' && location.pathname !== '/') history.replaceState(null, '', '/');
+    const home = import.meta.env.BASE_URL;
+    if (next.at === 'home' && location.pathname !== home) history.replaceState(null, '', home);
     scrollTo(0, 0);
     setScreen(next);
   };
@@ -58,7 +59,7 @@ export function App() {
             <button className={saved ? 'second' : 'go'} onClick={() => go({ at: 'setup' })}>Play with bots</button>
             <button className="second" onClick={() => go({ at: 'friends' })}>Play with friends</button>
             <button className="link" onClick={() => go({ at: 'rules' })}>How to play</button>
-            <p className="links"><a href="/privacy">Privacy</a><a href="/terms">Terms</a></p>
+            <p className="links"><a href={`${import.meta.env.BASE_URL}privacy`}>Privacy</a><a href={`${import.meta.env.BASE_URL}terms`}>Terms</a></p>
           </div>
         </div>
       );
@@ -103,6 +104,8 @@ function Friends({ onBack, onRoom }: { onBack: () => void; onRoom: (code: string
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    // TECH-10: the GitHub Pages prototype has no server, so no rooms.
+    if (import.meta.env.MODE === 'pages') return setMe({ you: null, rooms: false, test: false });
     api.me().then(async m => {
       // NET-04: someone who already has a seat goes straight back to it.
       if (m.you && invited()) {
