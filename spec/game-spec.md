@@ -230,9 +230,6 @@ Same shape as Decrypto.
 - **TECH-09** Ludo shares Decrypto's Google project and web client ID, and has its own session key.
   Google's consent screen therefore shows that project's name and links. A test sign-in exists for
   local testing only, never in the live version.
-- **TECH-10** A prototype for trying the game is published to GitHub Pages at
-  `piyushdoorwar.com/ludo/` from every passing `main`. Pages only serves files, so it has the bot
-  game and no rooms, which say they are not open yet. Built with `vite build --mode pages`.
 
 Not in the first version: chat, voice, spectators, teams of two, player profiles, statistics, and sharing
 one phone between people.

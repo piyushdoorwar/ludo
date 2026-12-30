@@ -18,8 +18,6 @@ npm run check   # types
 
 ## Publishing
 
-Every passing `main` also publishes a bots-only prototype to <https://piyushdoorwar.com/ludo/>.
-
 Push to `main`. GitHub tests, then publishes to `ludo.piyushdoorwar.com`.
 
 Until the token below is set, publish from a computer signed in to Cloudflare:
