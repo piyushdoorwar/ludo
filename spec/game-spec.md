@@ -49,7 +49,7 @@ Both use the same rules code. A bot can also fill an empty seat in a room.
 - **ROLL-01** One die, 1 to 6, every number equally likely. No rigging for anyone, bots included.
 - **ROLL-02** A token leaves the yard only on a 6, and lands on its start square.
 - **ROLL-03** A 6 earns an extra roll.
-- **ROLL-04** A third 6 in a row is lost: no move, and the turn passes. Earlier moves stay (default).
+- **ROLL-04** A third 6 in a row is lost: no move, and the turn passes. Earlier moves stay.
 - **ROLL-05** If no token can move, the turn passes. A 6 still earns its extra roll (default).
 - **ROLL-06** If only one move is possible, it is made for you after a short pause (default). Tokens
   stacked on one square count as one move.
@@ -70,7 +70,7 @@ Both use the same rules code. A bot can also fill an empty seat in a room.
   star squares, each 8 steps after a start square. Any number of tokens can share them.
 - **CAP-03** Two or more tokens of one colour on a square protect each other: an opponent can land
   there and share the square without capturing (default).
-- **CAP-04** No blocks: every token can pass every other token (default).
+- **CAP-04** No blocks: every token can pass every other token.
 - **CAP-05** A capture earns an extra roll (default).
 - **CAP-06** Getting a token home earns an extra roll (default).
 - **CAP-07** One move earns at most one extra roll: a 6 that captures gives one, not two (default).
@@ -244,7 +244,6 @@ Worked cases to test first:
 
 | # | Question | Assumed for now |
 |---|---|---|
-| Q2 | Which house rules do you play? Blocks, lost third 6, extra roll on capture | As in section 4 |
 | Q3 | Should two to four people be able to share one phone? | Not in the first version |
 | Q4 | Which theme? | Cloth pachisi board |
 | Q5 | Is there a date it must be ready by? | No |
