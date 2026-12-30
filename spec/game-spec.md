@@ -100,7 +100,8 @@ What is saved is the facts, never the picture.
 
 ## 6. With bots
 
-- **BOT-01** Choose 1 to 3 bots and your colour, then start. No sign-in.
+- **BOT-01** Type a name, choose 1 to 3 bots and your colour, then start. No sign-in. The name has
+  up to 20 characters and is remembered on the device.
 - **BOT-02** A bot picks the first that applies: get a token home; capture; bring a token out;
   escape danger; reach a safe square or home column; move the leading token that would not end up
   in danger; move the leading token (default).
@@ -164,7 +165,7 @@ Only rooms need it. Playing with bots never does.
 | Screen | For | Main button |
 |---|---|---|
 | Home | Choose how to play, continue a saved game | Play with bots / Play with friends |
-| Bot setup | Number of bots, colour | Start |
+| Bot setup | Name, number of bots, colour | Start |
 | Lobby | Seats, colours, invite | Start (host) |
 | Board | The game | Roll |
 | Result | Places | Play again |
