@@ -22,6 +22,12 @@ Every passing `main` also publishes a bots-only prototype to <https://piyushdoor
 
 Push to `main`. GitHub tests, then publishes to `ludo.piyushdoorwar.com`.
 
+Until the token below is set, publish from a computer signed in to Cloudflare:
+
+```bash
+npx cf deploy
+```
+
 It needs:
 
 - the repository secret `CLOUDFLARE_API_TOKEN`
