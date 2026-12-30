@@ -189,7 +189,8 @@ Only rooms need it. Playing with bots never does.
 - **UI-11** Plain words and short sentences.
 - **UI-12** The screen stays awake during a game, where the browser allows it.
 
-Mockups of Home, Lobby, Board and Result are approved before the screens are built.
+Mockups of Home, Bot setup, Lobby, Board and Result are in
+[mockups/index.html](../mockups/index.html). They are approved before the screens are built.
 
 ## 10. How it is built
 
@@ -247,3 +248,4 @@ Worked cases to test first:
 | Q3 | Should two to four people be able to share one phone? | Not in the first version |
 | Q4 | Which theme? | Cloth pachisi board |
 | Q5 | Is there a date it must be ready by? | No |
+| Q6 | On a 360 px phone a square is about 21 px, under the 44 px touch target of UI-03. How should taps work? | Not decided |
