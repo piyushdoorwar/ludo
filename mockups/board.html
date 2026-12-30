@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ludo board directions</title>
+<meta name="claude:search" content="A playable Ludo board mockup in three looks: Kingdoms, Truck art and Channapatna wood. Roll the die, move pawns against three bots and hear a different sound set for each look.">
+<style>
+@font-face { font-family: Anek; src: url(anek-latin.woff2) format("woff2"); font-weight: 100 800; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font: 500 16px/1.3 Anek, system-ui, sans-serif; background: #111; color: #fff; }
+#app { max-width: 480px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); color: var(--fg); padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; touch-action: manipulation; }
+#gear { flex: none; margin-left: auto; width: 48px; height: 48px; display: grid; place-items: center; }
+dialog { margin: auto auto 0; width: 100%; max-width: 480px; border: 0; border-radius: 20px 20px 0 0; padding: 20px 16px calc(16px + env(safe-area-inset-bottom)); background: var(--bg); color: var(--fg); }
+dialog::backdrop { background: #000a; }
+dialog h2 { font-size: 24px; margin-bottom: 8px; }
+dialog h3 { font-size: 14px; font-weight: 500; opacity: .8; margin: 12px 0 8px; }
+dialog button { min-height: 48px; width: 100%; padding: 8px 14px; border-radius: 10px; border: 1.5px solid #fff4; font-weight: 700; margin-bottom: 8px; text-align: left; }
+dialog button[aria-pressed=true] { background: var(--fg); color: var(--bg); }
+#board { display: block; width: min(100%, calc(100dvh - 150px)); min-width: 300px; margin: auto; touch-action: manipulation; user-select: none; }
+#panel { display: flex; align-items: center; gap: 16px; padding: 12px 16px 16px; min-height: 120px; }
+#die { flex: none; width: 88px; height: 88px; border-radius: 20px; background: var(--turn); display: grid; place-items: center; }
+#die svg { width: 68px; height: 68px; }
+#die:disabled { cursor: default; }
+#die.ready { animation: nudge 1s infinite; }
+#die.rolling svg { animation: spin .5s linear; }
+#say { min-width: 0; }
+#say strong { display: block; font-size: 24px; line-height: 1.1; font-weight: 800; }
+#say span { opacity: .85; }
+.can { animation: bob .6s ease-in-out infinite alternate; }
+.hop { animation: hop .16s ease-out; }
+@keyframes bob { to { transform: translateY(-.16px); } }
+@keyframes hop { 50% { transform: translateY(-.45px); } }
+@keyframes nudge { 50% { transform: scale(1.06); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <svg id="board" viewBox="0 0 15 15" role="img" aria-label="Ludo board"></svg>
+  <div id="panel">
+    <button id="die" aria-label="Roll the die"></button>
+    <div id="say" aria-live="polite"></div>
+    <button id="gear" aria-label="Settings"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg></button>
+  </div>
+  <dialog id="menu" aria-label="Settings"></dialog>
+</div>
+<script>
+'use strict';
+const NAMES = ['red', 'green', 'yellow', 'blue'];
+const WHO = { red: 'You', green: 'Asha', yellow: 'Meera', blue: 'Ravi' };
+const START = { red: 0, green: 13, yellow: 26, blue: 39 };
+const SAFE = [0, 8, 13, 21, 26, 34, 39, 47];
+
+/* Geometry on the usual 15 x 15 grid, then turned so that your colour (red) sits bottom left. */
+const turn = (x, y) => [y, 15 - x];
+const TRACK = [];
+const run = (c, r, dc, dr, n) => { for (let i = 0; i < n; i++) TRACK.push(turn(c + dc * i + .5, r + dr * i + .5)); };
+run(1, 6, 1, 0, 5); run(6, 5, 0, -1, 6); run(7, 0, 1, 0, 1); run(8, 0, 0, 1, 6); run(9, 6, 1, 0, 6);
+run(14, 7, 0, 1, 1); run(14, 8, -1, 0, 6); run(8, 9, 0, 1, 6); run(7, 14, -1, 0, 1); run(6, 14, 0, -1, 6);
+run(5, 8, -1, 0, 6); run(0, 7, 0, -1, 2);
+const five = f => [1, 2, 3, 4, 5].map(i => turn(...f(i)));
+const COLUMN = {
+  red: five(i => [i + .5, 7.5]), green: five(i => [7.5, i + .5]),
+  yellow: five(i => [14.5 - i, 7.5]), blue: five(i => [7.5, 14.5 - i]),
+};
+const YARD = { red: turn(3, 3), green: turn(12, 3), yellow: turn(12, 12), blue: turn(3, 12) };
+const DONE = { red: turn(6.6, 7.5), green: turn(7.5, 6.6), yellow: turn(8.4, 7.5), blue: turn(7.5, 8.4) };
+const SOCKETS = [[-1.1, -.7], [1.1, -.7], [-1.1, 1.35], [1.1, 1.35]];
+
+/* ---------- drawing helpers ---------- */
+const el = (tag, a, inner = '') => `<${tag} ${Object.entries(a).map(([k, v]) => `${k}="${v}"`).join(' ')}>${inner}</${tag}>`;
+const circle = (x, y, r, fill, extra = {}) => el('circle', { cx: x, cy: y, r, fill, ...extra });
+const square = (x, y, s, fill, extra = {}) => el('rect', { x: x - s / 2, y: y - s / 2, width: s, height: s, fill, ...extra });
+const poly = (pts, fill, extra = {}) => el('polygon', { points: pts.join(' '), fill, ...extra });
+const path = (d, stroke, w, fill = 'none') => el('path', { d, stroke, 'stroke-width': w, fill, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+const text = (x, y, s, fill, size = .62) => el('text', { x, y, fill, 'font-size': size, 'font-weight': 800, 'text-anchor': 'middle' }, s);
+const star = (x, y, n, R, r, fill, extra) => poly([...Array(n * 2)].map((_, i) => {
+  const a = Math.PI * i / n - Math.PI / 2, d = i % 2 ? r : R;
+  return `${(x + d * Math.cos(a)).toFixed(3)},${(y + d * Math.sin(a)).toFixed(3)}`;
+}), fill, extra);
+/* A shape per colour, so nothing depends on colour alone. */
+function mark(n, x, y, r, fill) {
+  if (n === 'red') return circle(x, y, r, fill);
+  if (n === 'green') return square(x, y, r * 1.7, fill);
+  if (n === 'yellow') return poly([`${x},${y - r * 1.15}`, `${x + r * 1.1},${y + r * .8}`, `${x - r * 1.1},${y + r * .8}`], fill);
+  return poly([`${x},${y - r * 1.2}`, `${x + r * 1.2},${y}`, `${x},${y + r * 1.2}`, `${x - r * 1.2},${y}`], fill);
+}
+/* Arrow from a towards b, centred on a. */
+function arrow([x, y], [bx, by], colour) {
+  const a = Math.atan2(by - y, bx - x) * 180 / Math.PI;
+  return el('g', { transform: `translate(${x} ${y}) rotate(${a})` }, path('M-.22 0H.2M0 -.2L.22 0 0 .2', colour, .11));
+}
+const triangles = C => NAMES.map((n, i) => {
+  const c = [turn(6, 6), turn(9, 6), turn(9, 9), turn(6, 9)];
+  const [a, b] = [[c[3], c[0]], [c[0], c[1]], [c[1], c[2]], [c[2], c[3]]][i];
+  return poly([a.join(), '7.5,7.5', b.join()], C[n]);
+}).join('');
+const yardName = (n, colour, dy = -1.95) => text(YARD[n][0], YARD[n][1] + dy, WHO[n], colour);
+
+/* A standing pawn. The shape on its head names the colour. */
+const pawn = (body, dark, light, mk) => (n, x, y) =>
+  el('ellipse', { cx: x, cy: y + .3, rx: .42, ry: .17, fill: '#0005' }) +
+  path(`M${x - .36} ${y + .28}Q${x - .3} ${y - .1} ${x - .14} ${y - .28}H${x + .14}Q${x + .3} ${y - .1} ${x + .36} ${y + .28}Q${x} ${y + .46} ${x - .36} ${y + .28}Z`, dark, .07, body[n]) +
+  circle(x, y - .42, .29, body[n], { stroke: dark, 'stroke-width': .07 }) +
+  path(`M${x - .2} ${y + .2}Q${x - .18} ${y - .05} ${x - .08} ${y - .17}`, light, .06) +
+  mark(n, x, y - .42, .13, mk(n));
+
+/* ---------- the three looks ---------- */
+const LOOKS = {
+  kingdoms: {
+    label: 'Kingdoms', bg: '#14352c', fg: '#fdf3d8',
+    C: { red: '#d8432f', green: '#2f9e54', yellow: '#f2b81e', blue: '#2e6fd0' },
+    ground() {
+      let s = square(7.5, 7.5, 15, '#8fbf5a');
+      for (let i = 0; i < 70; i++) { const x = (i * 7.31) % 15, y = (i * 4.77 + i * i * .13) % 15; s += path(`M${x} ${y}l.08 -.16l.08 .16`, '#6f9f42', .05); }
+      return s;
+    },
+    road(x, y, i) { return circle(x, y, .55, '#b89466') + square(x, y, .86, i % 2 ? '#ecd9ab' : '#e3cc98', { rx: .28 }); },
+    lane(n, x, y) { return square(x, y, .9, this.C[n], { rx: .16, stroke: '#fdf3d8', 'stroke-width': .07 }); },
+    safe(x, y) { // a banyan tree
+      return path(`M${x} ${y + .42}V${y}`, '#6b4423', .16) + circle(x - .2, y - .06, .24, '#2e7d3a') + circle(x + .2, y - .06, .24, '#2e7d3a') + circle(x, y - .25, .27, '#3c9648');
+    },
+    gate(n, x, y) { return square(x, y, .92, this.C[n], { rx: .2 }) + path(`M${x - .14} ${y + .3}V${y - .32}`, '#fff', .08) + poly([`${x - .1},${y - .32}`, `${x + .34},${y - .18}`, `${x - .1},${y - .02}`], '#fff'); },
+    yard(n, [x, y]) { // a walled fort
+      let s = square(x, y, 5.5, this.C[n], { rx: .5 });
+      for (let k = -2; k <= 2; k++) for (const [a, b] of [[k * 1.05, -2.78], [k * 1.05, 2.78], [-2.78, k * 1.05], [2.78, k * 1.05]]) s += square(x + a, y + b, .46, this.C[n]);
+      for (const [a, b] of [[-2.6, -2.6], [2.6, -2.6], [-2.6, 2.6], [2.6, 2.6]]) s += circle(x + a, y + b, .48, this.C[n], { stroke: '#fdf3d8', 'stroke-width': .1 });
+      s += square(x, y + .35, 4, '#e9d6a6', { rx: .35 });
+      for (const [a, b] of SOCKETS) s += circle(x + a, y + b, .7, '#c9ac74') + circle(x + a, y + b, .5, '#b5965c');
+      return s + yardName(n, n === 'yellow' ? '#3a2a00' : '#fff');
+    },
+    centre() { // moat and palace
+      let s = circle(7.5, 7.5, 2, '#e3cc98') + triangles(this.C) + circle(7.5, 7.5, .78, '#4aa9c9') + square(7.5, 7.65, .8, '#fdf3d8');
+      s += path('M7.1 7.3V7.05h.2v.18h.1V7.05h.2v.18h.1V7.05h.2v.25', '#fdf3d8', .1) + path('M7.5 7.05V6.6', '#6b4423', .07) + poly(['7.5,6.6', '7.9,6.72', '7.5,6.86'], '#f2b81e');
+      return s + path('M7.5 8.02V7.75', '#6b4423', .2);
+    },
+    pawn: pawn({ red: '#d8432f', green: '#2f9e54', yellow: '#f2b81e', blue: '#2e6fd0' }, '#2a1c10', '#fff8', n => n === 'yellow' ? '#2a1c10' : '#fff'),
+    sound: { wave: 'triangle', base: 330, len: .09, chord: [392, 494, 587, 784] },
+  },
+  truck: {
+    label: 'Truck art', bg: '#062f33', fg: '#fff4d6',
+    C: { red: '#e8313a', green: '#009b5a', yellow: '#ffbf00', blue: '#1458d6' },
+    ground() {
+      let s = square(7.5, 7.5, 15, '#0a4a50');
+      for (let k = 0; k < 30; k++) for (const [x, y] of [[k / 2 + .25, 0], [k / 2 + .25, 15]]) s += circle(x, y, .2, k % 2 ? '#ffbf00' : '#e8313a') + circle(y, x, .2, k % 2 ? '#ffbf00' : '#e8313a');
+      return s;
+    },
+    road(x, y, i) { return square(x, y, .96, '#111') + square(x, y, .82, i % 2 ? '#fff4d6' : '#ffdcae', { rx: .08 }) + circle(x, y, .07, i % 3 ? '#009b5a' : '#e8313a'); },
+    lane(n, x, y) { return square(x, y, .96, '#111') + square(x, y, .82, this.C[n]) + star(x, y, 8, .32, .16, '#fff4d6') + circle(x, y, .09, this.C[n]); },
+    safe(x, y) { // a lotus
+      let s = '';
+      for (const a of [-60, -30, 0, 30, 60]) s += el('ellipse', { cx: x, cy: y - .08, rx: .11, ry: .32, fill: a % 60 ? '#ff7bac' : '#e2457f', stroke: '#111', 'stroke-width': .03, transform: `rotate(${a} ${x} ${y + .22})` });
+      return s + path(`M${x - .3} ${y + .28}Q${x} ${y + .46} ${x + .3} ${y + .28}`, '#009b5a', .09);
+    },
+    gate(n, x, y) { return square(x, y, .96, '#111') + square(x, y, .82, this.C[n]) + star(x, y, 12, .38, .26, '#fff4d6') + mark(n, x, y, .13, this.C[n]); },
+    yard(n, [x, y]) { // a painted tailgate panel
+      let s = square(x, y, 5.9, '#111') + square(x, y, 5.65, this.C[n]) + square(x, y, 5.15, 'none', { stroke: '#fff4d6', 'stroke-width': .12 }) + square(x, y, 4.8, 'none', { stroke: '#111', 'stroke-width': .09, 'stroke-dasharray': '.12 .2' });
+      for (const [a, b] of [[-2.25, -2.25], [2.25, -2.25], [-2.25, 2.25], [2.25, 2.25]]) s += star(x + a, y + b, 8, .42, .2, '#fff4d6') + circle(x + a, y + b, .13, '#ff7bac');
+      for (const [a, b] of SOCKETS) s += star(x + a, y + b, 14, .92, .74, '#ffbf00', { stroke: '#111', 'stroke-width': .05 }) + circle(x + a, y + b, .68, '#fff4d6', { stroke: '#009b5a', 'stroke-width': .12 });
+      s += el('rect', { x: x - 1.35, y: y - 2.45, width: 2.7, height: .85, rx: .2, fill: '#111' });
+      return s + yardName(n, '#fff4d6', -1.82);
+    },
+    centre() {
+      let s = square(7.5, 7.5, 3, '#111') + triangles(this.C) + star(7.5, 7.5, 16, .95, .62, '#fff4d6', { stroke: '#111', 'stroke-width': .05 });
+      s += path('M6.85 7.5Q7.5 6.95 8.15 7.5Q7.5 8.05 6.85 7.5Z', '#111', .09, '#fff') + circle(7.5, 7.5, .23, '#1458d6') + circle(7.5, 7.5, .11, '#111');
+      return s;
+    },
+    pawn: pawn({ red: '#e8313a', green: '#009b5a', yellow: '#ffbf00', blue: '#1458d6' }, '#111', '#fffa', () => '#fff4d6'),
+    sound: { wave: 'square', base: 262, len: .07, chord: [330, 415, 494, 659] },
+  },
+  wood: {
+    label: 'Channapatna wood', bg: '#3b2415', fg: '#fbe9c8',
+    C: { red: '#b93a2b', green: '#2c7a4b', yellow: '#e5a21a', blue: '#2b5c9e' },
+    ground() {
+      let s = square(7.5, 7.5, 15, '#d9a866');
+      for (let k = 0; k < 26; k++) s += path(`M0 ${k * .6}Q4 ${k * .6 + (k % 3 - 1) * .5} 8 ${k * .6}T15 ${k * .6 + (k % 2) * .3}`, '#c4904f', .05 + (k % 4) * .015);
+      return s + square(7.5, 7.5, 14.7, 'none', { stroke: '#8a5a2c', 'stroke-width': .14, rx: .3 });
+    },
+    road(x, y) { return circle(x, y, .45, '#8a5a2c') + circle(x, y + .05, .38, '#b98449') + circle(x, y + .08, .32, '#e8c48a'); },
+    lane(n, x, y) { return circle(x, y, .45, '#8a5a2c') + circle(x, y + .05, .38, this.C[n]) + path(`M${x - .22} ${y - .05}Q${x - .15} ${y - .24} ${x + .08} ${y - .25}`, '#fff8', .07); },
+    safe(x, y) { return star(x, y, 8, .34, .14, '#7a4a20') + circle(x, y, .09, '#fbe9c8'); },
+    gate(n, x, y) { return this.lane(n, x, y) + mark(n, x, y + .08, .15, '#fbe9c8'); },
+    yard(n, [x, y]) { // a turned, lacquered bowl
+      let s = circle(x, y, 2.9, '#8a5a2c') + circle(x, y, 2.72, this.C[n]);
+      for (const r of [2.45, 2.3]) s += circle(x, y, r, 'none', { stroke: '#fbe9c8', 'stroke-width': .06 });
+      s += path(`M${x - 2.4} ${y - .8}Q${x - 1.8} ${y - 2.2} ${x - .3} ${y - 2.55}`, '#fff6', .16);
+      for (const [a, b] of SOCKETS) s += circle(x + a * .95, y + b * .9, .66, '#00000055') + circle(x + a * .95, y + b * .9 + .07, .56, '#e8c48a');
+      return s + yardName(n, n === 'yellow' ? '#2a1a05' : '#fbe9c8', -1.65);
+    },
+    centre() {
+      let s = circle(7.5, 7.5, 1.65, '#8a5a2c');
+      s += el('clipPath', { id: 'round' }, circle(7.5, 7.5, 1.5, '#000')) + el('g', { 'clip-path': 'url(#round)' }, triangles(this.C));
+      return s + circle(7.5, 7.5, .6, '#e8c48a', { stroke: '#8a5a2c', 'stroke-width': .1 }) + star(7.5, 7.5, 12, .46, .26, '#8a5a2c') + circle(7.5, 7.5, .14, '#fbe9c8');
+    },
+    pawn: pawn({ red: '#c4402f', green: '#32895a', yellow: '#efac22', blue: '#3069b2' }, '#4a2a10', '#fffc', () => '#fbe9c8'),
+    sound: { wave: 'sine', base: 196, len: .12, chord: [262, 330, 392, 523] },
+  },
+};
+let look = LOOKS.kingdoms;
+
+/* ---------- sound, made in the browser ---------- */
+let ac, muted = false;
+function tone(freq, when = 0, len = .1, vol = .18, type = look.sound.wave, to = freq * .7) {
+  if (muted || !ac) return;
+  const t = ac.currentTime + when, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(to, t + len);
+  g.gain.setValueAtTime(vol * (type === 'square' ? .45 : 1), t); g.gain.exponentialRampToValueAtTime(.001, t + len);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len);
+}
+function knock(when, freq, vol = .25) {
+  if (muted || !ac) return;
+  const len = Math.floor(ac.sampleRate * .045), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 3;
+  const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  src.buffer = buf; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 3; g.gain.value = vol * 2;
+  src.connect(f).connect(g).connect(ac.destination); src.start(ac.currentTime + when);
+}
+const SFX = {
+  roll() { for (let i = 0; i < 7; i++) knock(i * .065 + Math.random() * .02, 900 + Math.random() * 1800); },
+  hop(i) { tone(look.sound.base * 2 ** (i / 12), 0, look.sound.len, .16); knock(0, look === LOOKS.wood ? 700 : 2200, .12); },
+  out() { tone(look.sound.chord[0], 0, .12); tone(look.sound.chord[2], .09, .18); },
+  capture() { knock(0, 300, .5); tone(520, .02, .35, .25, 'sawtooth', 70); },
+  home() { look.sound.chord.forEach((f, i) => tone(f * 1.5, i * .08, .22, .16, look.sound.wave, f * 1.5)); },
+  six() { tone(660, .45, .1); tone(990, .55, .16); },
+  none() { tone(150, 0, .18, .2, 'sine', 90); },
+};
+
+/* ---------- game: enough of section 4 to feel it ---------- */
+const fresh = () => ({ red: [-1, -1, 5, 44], green: [-1, -1, 3, 17], yellow: [-1, -1, 12, 56], blue: [-1, -1, 8, 33] });
+let T = fresh(), who = 0, die = 6, phase = 'roll', sixes = 0, note = 'Tap the die to roll.', hopping = '';
+
+const squareOf = (n, p) => (START[n] + p) % 52;
+function spot(n, p, i) {
+  if (p < 0) { const [a, b] = SOCKETS[i], k = look === LOOKS.wood ? [.95, .9] : [1, 1]; return [YARD[n][0] + a * k[0], YARD[n][1] + b * k[1] + (look === LOOKS.kingdoms ? .1 : 0)]; }
+  if (p === 56) return [DONE[n][0] + (i - 1.5) * .22, DONE[n][1]];
+  return p > 50 ? COLUMN[n][p - 51] : TRACK[squareOf(n, p)];
+}
+const movable = n => T[n].map((p, i) => i).filter(i => T[n][i] < 0 ? die === 6 : T[n][i] + die <= 56);
+
+function draw() {
+  const L = look, C = L.C;
+  let s = L.ground() + NAMES.map(n => L.yard(n, YARD[n])).join('');
+  TRACK.forEach(([x, y], i) => {
+    const owner = NAMES.find(n => START[n] === i);
+    s += owner ? L.gate(owner, x, y) : L.road(x, y, i);
+    if (!owner && SAFE.includes(i)) s += L.safe(x, y);
+  });
+  for (const n of NAMES) {
+    COLUMN[n].forEach(([x, y]) => s += L.lane(n, x, y));
+    const before = TRACK[squareOf(n, 50)];           // the square where this colour turns in
+    s += arrow(before, COLUMN[n][0], L === LOOKS.kingdoms ? '#5a3a18' : C[n]);
+  }
+  s += L.centre();
+  /* whose turn: their yard is ringed */
+  const [yx, yy] = YARD[NAMES[who]];
+  s += square(yx, yy, 5.72, 'none', { stroke: '#fff', 'stroke-width': .22, rx: L === LOOKS.wood ? 2.86 : .5 });
+
+  const all = NAMES.flatMap(n => T[n].map((p, i) => ({ n, i, p, at: spot(n, p, i) })));
+  const seen = {}, can = phase === 'move' && NAMES[who] === 'red' ? movable('red') : [];
+  all.sort((a, b) => a.at[1] - b.at[1]);
+  for (const t of all) {
+    let [x, y] = t.at;
+    if (t.p >= 0 && t.p < 56) { const k = `${x},${y}`, m = seen[k] = (seen[k] ?? -1) + 1; x += m * .24; y -= m * .1; }
+    const ready = t.n === 'red' && can.includes(t.i);
+    const ring = ready ? el('ellipse', { cx: x, cy: y + .3, rx: .62, ry: .32, fill: 'none', stroke: '#fff', 'stroke-width': .16 }) + el('ellipse', { cx: x, cy: y + .3, rx: .62, ry: .32, fill: 'none', stroke: '#111', 'stroke-width': .07, 'stroke-dasharray': '.2 .16' }) : '';
+    s += ring + el('g', { class: hopping === t.n + t.i ? 'hop' : ready ? 'can' : '' }, el('g', { transform: `translate(${x} ${y}) scale(1.12) translate(${-x} ${-y})` }, L.pawn(t.n, x, y)));
+  }
+  board.innerHTML = s;
+
+  const n = NAMES[who], app = document.getElementById('app');
+  app.style.setProperty('--bg', L.bg); app.style.setProperty('--fg', L.fg); app.style.setProperty('--turn', C[n]);
+  const pips = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] }[die];
+  dice.innerHTML = el('svg', { viewBox: '0 0 3 3', 'aria-hidden': true }, square(1.5, 1.5, 3, '#fffdf5', { rx: .6 }) + pips.map(p => circle(.7 + (p % 3) * .8, .7 + Math.floor(p / 3) * .8, .29, '#221a14')).join(''));
+  dice.setAttribute('aria-label', `Die shows ${die}. ${phase === 'roll' && who === 0 ? 'Roll' : ''}`);
+  dice.disabled = !(who === 0 && (phase === 'roll' || phase === 'over'));
+  dice.classList.toggle('ready', !dice.disabled);
+  say.innerHTML = `<strong>${phase === 'over' ? `${WHO[n]} won` : who === 0 ? 'Your turn' : `${WHO[n]}'s turn`}</strong><span>${note}</span>`;
+}
+
+const wait = ms => new Promise(r => setTimeout(r, ms));
+let game = 0;
+
+async function roll() {
+  const g = game;
+  phase = 'rolling'; SFX.roll(); note = 'Rolling'; draw(); dice.classList.add('rolling');
+  await wait(500); if (g !== game) return;
+  dice.classList.remove('rolling');
+  die = 1 + Math.floor(Math.random() * 6);
+  const n = NAMES[who];
+  sixes = die === 6 ? sixes + 1 : 0;
+  if (sixes === 3) { note = 'Third 6 in a row. Turn lost.'; SFX.none(); phase = 'wait'; draw(); await wait(1100); return g === game && pass(); }
+  if (die === 6) SFX.six();
+  const can = movable(n);
+  if (!can.length) { note = `${die}. No move.`; SFX.none(); phase = 'wait'; draw(); await wait(1000); return g === game && (die === 6 ? again() : pass()); }
+  phase = 'move';
+  if (who === 0) { note = `You rolled ${die}. Tap a ringed pawn.`; draw(); }
+  else { note = `${WHO[n]} rolled ${die}.`; draw(); await wait(600); if (g === game) move(best(n, can)); }
+}
+
+/* The bots' order (BOT-02), shortened. */
+function best(n, can) {
+  const score = i => {
+    const p = T[n][i], q = p < 0 ? 0 : p + die;
+    if (q === 56) return 1000;
+    if (q <= 50 && victim(n, q)) return 900;
+    if (p < 0) return 800;
+    return (q > 50 || SAFE.includes(squareOf(n, q)) ? 500 : 0) + q;
+  };
+  return can.reduce((a, b) => score(b) > score(a) ? b : a);
+}
+function victim(n, p) {
+  const sq = squareOf(n, p);
+  if (SAFE.includes(sq)) return null;
+  for (const m of NAMES) if (m !== n) {
+    const here = T[m].map((q, i) => i).filter(i => T[m][i] >= 0 && T[m][i] <= 50 && squareOf(m, T[m][i]) === sq);
+    if (here.length === 1) return [m, here[0]];
+  }
+  return null;
+}
+
+async function move(i) {
+  const g = game, n = NAMES[who];
+  phase = 'wait'; hopping = n + i;
+  if (T[n][i] < 0) { T[n][i] = 0; SFX.out(); draw(); await wait(220); }
+  else for (let k = 0; k < die; k++) { T[n][i]++; SFX.hop(k); draw(); await wait(170); if (g !== game) return; }
+  if (g !== game) return;
+  hopping = '';
+  let bonus = die === 6;
+  const p = T[n][i], hit = p <= 50 && victim(n, p);
+  if (hit) { T[hit[0]][hit[1]] = -1; SFX.capture(); note = `${WHO[n]} caught ${hit[0] === 'red' ? 'your' : `${WHO[hit[0]]}'s`} pawn.`; bonus = true; }
+  if (p === 56) { SFX.home(); note = 'One pawn home.'; bonus = true; }
+  draw();
+  if (T[n].every(q => q === 56)) { phase = 'over'; note = 'Tap the die for a new game.'; who === 0 ? draw() : (note = 'Start a new game in Settings.', draw()); return; }
+  await wait(hit || p === 56 ? 800 : 250); if (g !== game) return;
+  bonus ? again() : pass();
+}
+function again() { phase = 'roll'; note = who === 0 ? 'Roll again.' : 'Rolls again.'; draw(); if (who) later(); }
+function pass() { who = (who + 1) % 4; sixes = 0; phase = 'roll'; note = who === 0 ? 'Tap the die to roll.' : ''; draw(); if (who) later(); }
+function later() { const g = game; setTimeout(() => { if (g === game && phase === 'roll') roll(); }, 550); }
+function restart() { game++; T = fresh(); who = 0; die = 6; phase = 'roll'; sixes = 0; hopping = ''; note = 'Tap the die to roll.'; }
+
+/* ---------- input ---------- */
+const board = document.getElementById('board'), dice = document.getElementById('die'), say = document.getElementById('say'), menu = document.getElementById('menu');
+const wake = () => { try { ac ??= new AudioContext(); ac.resume(); } catch {} };
+dice.onclick = () => { wake(); if (phase === 'over') { restart(); draw(); } else if (phase === 'roll' && who === 0) roll(); };
+board.onclick = e => {
+  wake();
+  if (phase !== 'move' || who !== 0) return;
+  const at = new DOMPoint(e.clientX, e.clientY).matrixTransform(board.getScreenCTM().inverse());
+  /* The nearest pawn that can move takes the tap, so a thumb need not be exact. */
+  const near = movable('red').map(i => { const [x, y] = spot('red', T.red[i], i); return [Math.hypot(at.x - x, at.y - y + .15), i]; }).sort((a, b) => a[0] - b[0])[0];
+  if (near && near[0] < 1.6) move(near[1]);
+};
+const settings = () => {
+  menu.innerHTML = `<h2>Settings</h2><button id="sound" aria-pressed="${!muted}">Sound: ${muted ? 'off' : 'on'}</button>` +
+    `<h3>Board look (only in this mockup)</h3>` + Object.entries(LOOKS).map(([k, l]) => `<button data-look="${k}" aria-pressed="${l === look}">${l.label}</button>`).join('') +
+    `<h3>Game</h3><button id="again">New game</button><button id="close">Back to the game</button>`;
+};
+document.getElementById('gear').onclick = () => { wake(); settings(); menu.showModal(); };
+menu.onclick = e => {
+  const b = e.target.closest('button');
+  if (!b) { if (e.target === menu) menu.close(); return; }
+  if (b.id === 'close') return menu.close();
+  if (b.id === 'sound') muted = !muted;
+  else if (b.id === 'again') { restart(); menu.close(); }
+  else { look = LOOKS[b.dataset.look]; if (phase === 'over') restart(); SFX.home(); menu.close(); }
+  settings(); draw();
+};
+draw();
+</script>
+</body>
+</html>

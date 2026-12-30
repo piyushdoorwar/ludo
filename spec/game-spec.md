@@ -178,6 +178,8 @@ Only rooms need it. Playing with bots never does.
   full width of a phone, edge to edge. Names sit in the yards, not in a bar above the board. On a
   wide screen the board is left and the rest beside it.
 - **UI-02** The die and Roll sit at the bottom, in thumb reach. It is always clear whose turn it is.
+  The game screen holds only the board, the die, one line of text and a settings button. Sound,
+  rules, leaving and the rest are under Settings.
 - **UI-03** After a roll, tokens that can move are marked. Tap one to move it. Touch targets are at
   least 44 px, and stacked tokens can still be chosen.
 - **UI-04** Tokens step square by square. A captured token travels back to its yard.
